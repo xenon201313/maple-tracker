@@ -1,6 +1,11 @@
 /* 2026-12 정돈. 숫자와 입력이 먼저 보이도록 반복되는 안내와 빈 자리를 줄입니다.
    색 체계·장부 동작·저장 구조는 바꾸지 않습니다. 기준은 design-system/maple-ledger/pages/clean.md 참고. */
 
+/* ── 0. 주소로 바로 연 화면 ─────────────────────────────── */
+/* ?page=… 로 연 화면은 앱이 그 화면을 열 때까지 본문 화면(.page)을 보이지 않게 둡니다. 홈이 잠깐 보였다가 바뀌거나,
+   덜 그린 화면이 채워지며 밀리는 것을 막습니다. index.html 머리말 스크립트가 html[data-initial-page]를 달고 openPage가 지웁니다. */
+html[data-initial-page] .page.active{visibility:hidden}
+
 /* ── 1. 화면마다 반복되는 줄 ───────────────────────────── */
 /* 화면 맨 위 안내는 상자 없이 한 줄 글로 둡니다. 계산 기준 링크는 문장 옆(좁은 화면은 아래)에 둡니다. */
 .maple-official-theme .page-context-note,

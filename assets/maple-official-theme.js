@@ -50,12 +50,14 @@
   // img/svg를 바로 넣어 기존 강화 탭의 첫 span(이력 개수)을 그대로 유지합니다.
   for(const button of document.querySelectorAll('[data-planner-tool]'))button.prepend(tabIcon(plannerIcons[button.dataset.plannerTool]));
   for(const button of document.querySelectorAll('[data-enhancement-tab]'))button.prepend(tabIcon(enhancementIcons[button.dataset.enhancementTab]));
+  // 보스 주기·재획 영역·지출 이동 버튼의 아이콘은 index.html에 처음부터 있습니다(늦게 붙이면 버튼 높이가 바뀌어 화면이 밀립니다). 없는 버튼에만 붙입니다.
+  const hasIcon=button=>!!button.querySelector('.maple-tab-icon');
   for(const periodNav of document.querySelectorAll('.clarity-period-nav')){
-    [...periodNav.querySelectorAll('button')].forEach((button,index)=>button.prepend(tabIcon(pageIcons[['boss','monthlyboss','dailyboss'][index]])));
+    [...periodNav.querySelectorAll('button')].forEach((button,index)=>{if(!hasIcon(button))button.prepend(tabIcon(pageIcons[['boss','monthlyboss','dailyboss'][index]]));});
   }
   const huntIcons=[pageIcons.daily,mesoIcon,{symbol:'receipt'}];
-  [...document.querySelectorAll('.clarity-section-nav button')].forEach((button,index)=>button.prepend(tabIcon(huntIcons[index])));
-  for(const button of document.querySelectorAll('[data-renewal-jump]'))button.prepend(tabIcon(button.dataset.renewalJump==='enhancement-title'?enhancementIcons.starforce:pageIcons.expense));
+  [...document.querySelectorAll('.clarity-section-nav button')].forEach((button,index)=>{if(!hasIcon(button))button.prepend(tabIcon(huntIcons[index]));});
+  for(const button of document.querySelectorAll('[data-renewal-jump]'))if(!hasIcon(button))button.prepend(tabIcon(button.dataset.renewalJump==='enhancement-title'?enhancementIcons.starforce:pageIcons.expense));
   const homeSectionIcons={monthly:{symbol:'receipt'},forecast:pageIcons.stats,prices:{symbol:'price-tag'},records:{symbol:'trophy'},backup:{symbol:'download'},guides:pageIcons.intro,tools:pageIcons.profit,example:{symbol:'compare'}};
   for(const [section,spec]of Object.entries(homeSectionIcons)){
     const heading=document.querySelector('#page-home [data-clarity-section="'+section+'"]>summary>span>strong');

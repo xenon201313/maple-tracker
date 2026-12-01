@@ -3,25 +3,19 @@
   'use strict';
   const pages={
     home:{context:'내 모험의 기록과 정산'},
-    character:{context:'캐릭터와 연결 방식 관리',note:'넥슨 로그인과 개인 API 키 중 한 가지 방식으로 연결할 수 있습니다. 연결 없이도 이름과 서버를 직접 등록할 수 있습니다.',href:'api/',link:'API 제공 범위'},
-    daily:{context:'재획 회차와 메소·조각 수입',note:'획득한 조각과 판매한 조각은 구분합니다. 같은 판매 수익을 재획과 정산에 두 번 더하지 마세요.',href:'guide/hunt-income/',link:'조각 수익 계산 사례'},
-    boss:{context:'주간 처치·결정석·드랍 정산',note:'결정석은 난이도와 파티 인원으로 계산합니다. 드랍 가격·수수료·분배는 확인한 조건을 직접 입력하세요.',href:'guide/boss-settlement/',link:'분배·주차 계산 기준'},
-    monthlyboss:{context:'매월 1일 시작하는 보스 장부',note:'월간 보스 수익은 주간 합계와 구분합니다. 선택한 월의 완료 기록과 분배 조건을 확인하세요.',href:'guide/boss-settlement/',link:'기간별 합산 기준'},
+    character:{context:'캐릭터와 연결 방식 관리'},
+    daily:{context:'재획 회차와 메소·조각 수입'},
+    boss:{context:'주간 처치·결정석·드랍 정산'},
+    monthlyboss:{context:'매월 1일 시작하는 보스 장부'},
     dailyboss:{context:'처치 완료와 결정석 판매를 따로 기록'},
     profit:{context:'구입 비용과 판매 후 실수령 비교'},
     expense:{context:'구매 비용·확정한 강화 지출'},
-    stats:{context:'저장한 기록으로 확인하는 결산',note:'손익 계산기의 미판매 결과물과 미확정 강화 환산액은 합계에서 제외합니다. 보스 드랍은 직접 입력한 정산 가격을 반영하며, 계획 예산은 별도로 관리합니다.',href:'guide/record-principles/',link:'합계에 포함되는 기록'},
+    stats:{context:'저장한 기록으로 확인하는 결산'},
     planner:{context:'기록에서 이어지는 자산·성장 계획'},
     intro:{context:'사용 방법과 계산 기준'}
   };
-  for(const [name,page]of Object.entries(pages)){
-    if(!page.note)continue;
-    const host=document.getElementById('page-'+name);if(!host)continue;
-    const note=document.createElement('div');note.className='page-context-note';
-    const copy=document.createElement('span');copy.textContent=page.note;
-    const link=document.createElement('a');link.href=page.href;link.textContent=page.link;
-    note.append(copy,link);host.prepend(note);
-  }
+  // 화면 맨 위 안내(.page-context-note)와 보스 주기 탭·재획 영역 탭은 index.html에 처음부터 있습니다.
+  // 첫 그리기 뒤에 여기서 끼워 넣으면 주소로 바로 연 화면이 아래로 밀리므로, 이 파일은 동작만 붙입니다.
   // 자주 하는 기록과 확정 합계를 먼저 보이고, 추가 분석은 필요할 때 엽니다.
   // 기존 노드를 옮겨 이벤트·입력·계정 선택과 장부를 그대로 보존합니다.
   function foldSection(node,key,title,description){
@@ -81,27 +75,15 @@
   }
   const bossAction=shortcuts?.querySelector('[data-open-page="boss"]');
   if(bossAction){bossAction.querySelector('strong').textContent='보스 기록';bossAction.querySelector('small').textContent='처치·판매·드랍 확인';}
-  for(const name of ['boss','monthlyboss','dailyboss']){
-    const host=document.getElementById('page-'+name);if(!host)continue;
-    const nav=document.createElement('nav');nav.className='clarity-period-nav';nav.setAttribute('aria-label','보스 기록 주기');
-    for(const [page,label]of [['boss','주간 보스'],['monthlyboss','월간 보스'],['dailyboss','일간 보스']]){
-      const button=document.createElement('button');button.type='button';button.textContent=label;
-      if(page===name)button.setAttribute('aria-current','page');button.addEventListener('click',()=>openPage(page));nav.append(button);
-    }
-    host.prepend(nav);
-  }
+  for(const button of document.querySelectorAll('.clarity-period-nav [data-period-page]'))button.addEventListener('click',()=>openPage(button.dataset.periodPage));
   const navLabels=document.querySelectorAll('.tabs>.nav-group-label');
   for(const [i,label]of ['내 기록','보스 기록','판매·결산·계획','도움말'].entries())if(navLabels[i])navLabels[i].textContent=label;
   // 긴 재획 화면에서도 입력·조각 판매·내역을 곧바로 찾습니다.
   const hunt=document.getElementById('page-daily');
-  if(hunt){
-    const links=document.createElement('nav');links.className='clarity-section-nav';links.setAttribute('aria-label','재획 기록 영역');
-    for(const [selector,label]of [['#in-date','재획 입력'],['#erda-settlement-preview','조각 판매 정산'],['#daily-record-list','저장한 내역']]){
-      const target=hunt.querySelector(selector)?.closest('.card');if(!target)continue;
-      const button=document.createElement('button');button.type='button';button.className='ghost';button.textContent=label;
-      button.addEventListener('click',()=>{target.tabIndex=-1;target.scrollIntoView({block:'start'});target.focus({preventScroll:true});});links.append(button);
-    }
-    hunt.prepend(links);
+  for(const button of hunt?.querySelectorAll('.clarity-section-nav [data-section-target]')||[]){
+    const target=hunt.querySelector(button.dataset.sectionTarget)?.closest('.card');
+    if(!target){button.hidden=true;continue;}
+    button.addEventListener('click',()=>{target.tabIndex=-1;target.scrollIntoView({block:'start'});target.focus({preventScroll:true});});
   }
   // 회복·도구 등 접힌 내용으로 이동할 때 초점이 숨지 않게 합니다.
   window.MapleWorkspaceReveal=function(target){

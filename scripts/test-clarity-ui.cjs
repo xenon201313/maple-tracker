@@ -203,6 +203,44 @@ const sections = ['monthly', 'forecast', 'prices', 'records', 'backup', 'tools',
       await noteContext.close();
       return lines;
     };
+    // 주소로 바로 연 화면은 첫 그리기부터 그 화면이고, 맨 위 안내·탭·아이콘은 처음부터 HTML에 있어 나중에 끼워 넣지 않습니다(화면이 밀리지 않음).
+    const staticHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    for (const [name, parts] of Object.entries({ character: ['page-context-note'], daily: ['clarity-section-nav', 'page-context-note'], boss: ['clarity-period-nav', 'page-context-note'], monthlyboss: ['clarity-period-nav', 'page-context-note'], dailyboss: ['clarity-period-nav'], stats: ['page-context-note'] })) {
+      const start = staticHtml.indexOf('id="page-' + name + '"');
+      const head = staticHtml.slice(start, staticHtml.indexOf('class="card', start));
+      for (const part of parts) assert(head.includes('class="' + part + '"'), name + ' has static ' + part + ' before its first card');
+    }
+    for (const name of ['daily', 'boss', 'stats']) {
+      const deepContext = await browser.newContext({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' });
+      await fixtureDismissPatchNotes(deepContext);
+      await deepContext.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      await deepContext.addInitScript(() => {
+        window.__firstFrame = null;
+        const sample = () => { const shown = [...document.querySelectorAll('.page')].filter(page => page.getClientRects().length && getComputedStyle(page).visibility !== 'hidden').map(page => page.id); if (shown.length) window.__firstFrame = shown.join(','); else requestAnimationFrame(sample); };
+        requestAnimationFrame(sample);
+      });
+      const deep = await deepContext.newPage();
+      deep.on('pageerror', error => errors.push(error.message));
+      await deep.goto(origin + '/?page=' + name); await settle(deep);
+      const state = await deep.evaluate(target => ({ first: window.__firstFrame, marker: document.documentElement.dataset.initialPage || null, notes: document.querySelectorAll('#page-' + target + ' > .page-context-note').length, navs: document.querySelectorAll('#page-' + target + ' > .clarity-period-nav, #page-' + target + ' > .clarity-section-nav').length, icons: [...document.querySelectorAll('#page-' + target + ' > nav button')].map(button => button.querySelectorAll('.maple-tab-icon').length) }), name);
+      assert.equal(state.first, 'page-' + name, name + ' deep link never shows home first: the first visible page is its own page');
+      assert.equal(state.marker, null, name + ' initial-page marker is cleared once the app opens the page');
+      assert(state.notes <= 1 && state.navs <= 1, name + ' notes and tabs are not duplicated');
+      assert(state.icons.every(count => count === 1), name + ' each tab has exactly one icon');
+      await deep.evaluate(() => openPage('home'));
+      assert.equal(await deep.locator('#page-home').isVisible(), true, name + ' moving to home after a deep link shows home');
+      if (name === 'boss') {
+        await deep.evaluate(() => openPage('boss'));
+        await deep.locator('#page-boss .clarity-period-nav [data-period-page="monthlyboss"]').click();
+        assert.equal(await deep.locator('#page-monthlyboss').isVisible(), true, 'static period tab moves to the monthly boss page');
+      }
+      if (name === 'daily') {
+        await deep.evaluate(() => openPage('daily'));
+        await deep.locator('#page-daily .clarity-section-nav [data-section-target="#daily-record-list"]').click();
+        assert.equal(await deep.evaluate(() => document.activeElement === document.getElementById('daily-record-list').closest('.card')), true, 'static section tab focuses its section');
+      }
+      await deepContext.close();
+    }
     const linesWithFont = await noteLinkLines(false), linesBeforeFont = await noteLinkLines(true);
     assert(!Object.values(linesWithFont).includes('other'), 'context-note link sits beside or below the sentence: ' + JSON.stringify(linesWithFont));
     assert.deepEqual(linesBeforeFont, linesWithFont, 'context-note link stays on the same line before and after the web font loads');
