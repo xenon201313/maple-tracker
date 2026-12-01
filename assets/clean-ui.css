@@ -165,3 +165,14 @@ html:not([data-maple-theme=dark]) .maple-official-theme .bcard.locked .bshare{co
 /* 선택하지 않은 계획 도구 탭은 다른 탭처럼 조용한 색으로 둡니다. */
 html:not([data-maple-theme=dark]) .maple-official-theme .planner-tabs button:not([aria-selected=true]){background:transparent;border-color:transparent;color:#55576d}
 html:not([data-maple-theme=dark]) .maple-official-theme .planner-tabs button:not([aria-selected=true]):hover{background:#fff;color:#292a3b}
+
+/* ── 9. 저장 실패 알림 ─────────────────────────────────── */
+/* 장부를 저장하지 못하면 화면 아래에 사라지지 않는 알림을 띄웁니다(index.html reportSaveFailure). 화면을 밀지 않도록 고정 위치에 둡니다.
+   좁은 화면에서는 아래 메뉴 위에 놓습니다. 버튼은 44px를 유지합니다. */
+.save-failure-alert{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;box-sizing:border-box;width:min(720px,calc(100% - 24px));display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border:1px solid #d99aa4;border-radius:12px;background:#fff3f4;color:#7a1f2b;box-shadow:0 8px 24px #0003}
+.save-failure-alert[hidden]{display:none}
+.save-failure-alert p{flex:1 1 280px;margin:0;font-size:14px;line-height:1.55;word-break:keep-all}
+.save-failure-actions{display:flex;gap:8px;flex-shrink:0}
+.save-failure-alert button{min-height:44px;min-width:44px;white-space:nowrap}
+@media(max-width:900px){.save-failure-alert{bottom:calc(88px + env(safe-area-inset-bottom))}}
+html[data-maple-theme=dark] .save-failure-alert{border-color:#8a4450;background:#3a2328;color:#ffd7dd}

@@ -247,6 +247,11 @@ async function checkLargeLedger(){
     await navigate(p1,'home');await p1.locator('.account-sync details summary').click();await p1.click('#account-history');await p1.locator('#account-server-history button').first().waitFor();
     const [download]=await Promise.all([p1.waitForEvent('download'),p1.locator('#account-server-history button').first().click()]);const bundle=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert(bundle.records);assert(Array.isArray(bundle.huntRecovery));assert(!JSON.stringify(bundle).includes('FIXTURE-SECRET-KEY'));
     const p3=await open(c1);await synced(p3);await change(p1,'same-browser-other-tab');await synced(p1);await p3.locator('dialog.account-stale').waitFor();
+    // 다른 탭이 장부를 바꾸면 이 탭은 저장을 멈춥니다. 새로 열기 전에 이 탭의 기록(저장 못 한 입력 포함)을 파일로 받아 둘 수 있어야 합니다.
+    const keepTab=p3.locator('dialog.account-stale button',{hasText:'이 탭 기록 내려받기'});
+    assert.equal(await keepTab.isVisible(),true,'stale dialog offers to download this tab records before reopening');
+    const [staleDownload]=await Promise.all([p3.waitForEvent('download'),keepTab.click()]);
+    assert(JSON.parse(fs.readFileSync(await staleDownload.path(),'utf8')).records,'stale tab download contains the ledger');
     assert.equal(await p3.evaluate(()=>{try{save();return false;}catch{return true;}}),true,'stale tab must not overwrite ledger');await p3.close();
     await p1.evaluate(()=>{
       const original=window.MapleAccountStorage;

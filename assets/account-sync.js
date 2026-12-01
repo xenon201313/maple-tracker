@@ -429,9 +429,11 @@
   function staleTab(){
     if(stale)return;stale=true;stop();
     const modal=document.createElement('dialog');modal.className='account-stale';
-    const text=document.createElement('p');text.textContent='다른 탭에서 장부를 변경했습니다. 기록이 섞이지 않도록 이 탭의 저장을 중단했습니다. 새로 열어 현재 장부를 확인해 주세요.';
+    const text=document.createElement('p');text.textContent='다른 탭에서 장부를 변경했습니다. 기록이 섞이지 않도록 이 탭의 저장을 중단했습니다. 이 탭에 저장하지 못한 입력이 있다면 먼저 파일로 내려받은 뒤, 새로 열어 현재 장부를 확인해 주세요.';
+    // 새로 열면 이 탭 메모리에만 있던(저장하지 못한) 입력이 사라지므로, 먼저 파일로 받아 둘 수 있게 합니다.
+    const keep=document.createElement('button');keep.type='button';keep.className='ghost';keep.textContent='이 탭 기록 내려받기';keep.onclick=()=>window.downloadBackupFile?.();
     const button=document.createElement('button');button.textContent='현재 장부로 새로 열기';button.onclick=()=>location.reload();
-    modal.append(text,button);document.body.append(modal);modal.addEventListener('cancel',event=>event.preventDefault());modal.showModal();
+    modal.append(text,keep,button);document.body.append(modal);modal.addEventListener('cancel',event=>event.preventDefault());modal.showModal();
   }
   window.MapleAccountSync=Object.freeze({
     beforeSave,changed,guard:checkOwner,

@@ -107,6 +107,18 @@ const backupNote = async page => {
       await page.locator('.workspace-quick-actions [data-open-page="boss"]').click();
       assert.equal(await page.locator('#page-boss').evaluate(el => el.classList.contains('active')), true, '저장 공간이 가득 차도 홈 버튼으로 이동');
       assert.deepEqual(await page.evaluate(() => db.backupSnapshots.map(snapshot => snapshot.month)), ['2026-12', '2026-11', '2026-10'], '끝내 저장하지 못하면 메모리의 보관본 목록을 지우지 않고 되돌림');
+      // 저장하지 못하면 화면 아래 알림이 뜨고, 이 탭의 기록(저장하지 못한 입력 포함)을 백업 파일로 받을 수 있습니다.
+      const alertBar = page.locator('#save-failure-alert');
+      assert.equal(await alertBar.isVisible(), true, '첫 화면의 자동 보관본 저장 실패를 화면에 알림');
+      assert.match(await alertBar.innerText(), /기록을 저장하지 못했습니다\. 브라우저 저장 공간이 부족합니다/);
+      await page.evaluate(() => { db.quotaMarker = 'unsaved-in-tab'; try { save(); } catch {} });
+      assert.equal((await stored(page)).marker, null, '검증 조건: 이 저장은 실패');
+      const [download] = await Promise.all([page.waitForEvent('download'), alertBar.getByRole('button', { name: '백업 파일 내려받기' }).click()]);
+      const bundle = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+      assert.equal(bundle.quotaMarker, 'unsaved-in-tab', '내려받은 파일에 저장하지 못한 입력이 들어 있음');
+      assert.deepEqual(Object.keys(bundle.records || {}), ['2026-11-28'], '내려받은 파일에 기존 기록도 들어 있음');
+      await alertBar.getByRole('button', { name: '닫기' }).click();
+      assert.equal(await alertBar.isVisible(), false, '알림은 닫을 수 있음');
       await context.close();
     }
 
