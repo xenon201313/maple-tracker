@@ -13,7 +13,7 @@ const stripAdsenseLoader = (html) => html.replace(
   '\n',
 ).replace(/<script[^>]+src="[^"]*assets\/site-ads\.js[^"]*"[^>]*><\/script>/g, '');
 
-for (const relativePath of ['index.html', 'privacy.html', 'api/index.html', 'guide/index.html', 'about/index.html', 'guide/hunt-income/index.html', 'guide/boss-settlement/index.html', 'guide/profit-expense/index.html']) {
+for (const relativePath of ['index.html', 'privacy.html', 'api/index.html', 'guide/index.html', 'about/index.html', 'guide/hunt-income/index.html', 'guide/boss-settlement/index.html', 'guide/profit-expense/index.html', 'guide/crystal-prices/index.html', 'guide/crystal-plan/index.html']) {
   const source = join(root, relativePath);
   const target = join(webDir, relativePath);
   await mkdir(dirname(target), { recursive: true });

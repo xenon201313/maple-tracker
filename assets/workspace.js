@@ -122,7 +122,8 @@
     const selected = document.querySelector('.tab[data-page="' + page + '"]');
     if (!selected) return;
     heading.textContent = selected.textContent.trim();
-    document.title = heading.textContent + ' | 나만의 메계부';
+    // 첫 화면은 검색 결과와 탭에서 서비스가 무엇인지 드러나게 합니다. 화면의 제목은 그대로 둡니다.
+    document.title = page === 'home' ? '나만의 메계부 | 메이플 재획·보스 수익 기록장' : heading.textContent + ' | 나만의 메계부';
     document.querySelectorAll('[data-page],[data-mobile-page]').forEach(button => {
       const active = (button.dataset.page || button.dataset.mobilePage) === page;
       if (active) button.setAttribute('aria-current', 'page');

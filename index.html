@@ -3,7 +3,7 @@
 <head>
 <meta name="referrer" content="no-referrer">
 <script src="assets/theme-mode.js?v=20261114-1"></script>
-<script src="assets/patch-notes-data.js?v=20261125-3"></script>
+<script src="assets/patch-notes-data.js?v=20261201-1"></script>
 <script src="assets/patch-notes.js?v=20261031-1"></script>
 <link rel="preload" as="script" href="assets/equipment-icons.js?v=20261122-1">
 <script src="assets/enhancement-ledger.js?v=20261122-2"></script>
@@ -30,7 +30,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="google-adsense-account" content="ca-pub-7107280230386162">
-<title>나만의 메계부</title>
+<title>나만의 메계부 | 메이플 재획·보스 수익 기록장</title>
 <meta name="description" content="사냥터의 시간당 순수입, 보스 드랍의 파티 분배금, 아이템 판매 손익을 공개 사례로 계산해 보세요. 내 재획·결정석·강화 기록도 한 장부에서 관리할 수 있습니다.">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
@@ -41,6 +41,8 @@
 
 <script>
   if(location.hostname==='localhost' && /Android/i.test(navigator.userAgent)) document.documentElement.classList.add('native-android');
+  // 한 번이라도 쓴 장부는 첫 화면 안내 없이 바로 엽니다. 읽기만 하며 assets/home-first-guide.js의 hasRecords와 같은 기준입니다.
+  try{if(/"(?:records":\{"|(?:chars|profits|expenses|events|backupSnapshots|investments|trades|funds|adjustments|transfers|opening|huntNotes|bossPlans|symbolPlans)":\[\{)/.test(localStorage.getItem('mapleTracker.v2')||''))document.documentElement.classList.add('ledger-has-records');}catch(e){}
 </script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="나만의 메계부">
@@ -1029,6 +1031,7 @@
 <link rel="stylesheet" href="assets/public-boss-demo.css?v=20261124-1">
 <link rel="stylesheet" href="assets/boss-settlement-entry.css?v=20261124-1">
 <link rel="stylesheet" href="assets/service-notice.css?v=20261119-1">
+<link rel="stylesheet" href="assets/home-first-guide.css?v=20261201-1">
 </head>
 <body class="maple-workspace maple-official-theme">
 <a class="skip-link" href="#workspace-main">본문으로 이동</a>
@@ -1134,6 +1137,15 @@
     </details>
   </section>
   </div>
+  <section class="card home-first-guide" id="home-first-guide" aria-labelledby="home-first-title">
+    <div class="home-section-head"><div><h2 id="home-first-title">처음이라면 계산부터 해 보세요</h2></div><span class="muted">가상 예시 · 기록을 남기면 사라집니다</span></div>
+    <div class="first-guide-examples">
+      <a href="guide/hunt-income/#compare-hunts"><span>사냥터 A 20분+40분, B 60분</span><b>시간당 7,000만 · 7,200만 메소</b><small>사냥터 수익 비교</small></a>
+      <a href="guide/boss-settlement/#try-settlement"><span>10억에 판 드랍을 2인이 나누면</span><b>파티원에게 497,435,800 메소</b><small>보스 드랍 분배</small></a>
+      <a href="guide/profit-expense/#try-calculator"><span>3억에 사서 3억 5,000만에 팔면</span><b>+39,500,000 메소</b><small>판매 손익 계산</small></a>
+    </div>
+    <nav class="first-guide-links" aria-label="참고 자료"><a href="guide/crystal-prices/">결정석 가격표</a><a href="guide/crystal-plan/">주간 판매 계획</a><a href="guide/">사용 가이드</a></nav>
+  </section>
   <div class="home-primary-grid">
 <div class="card home-overview">
     <div class="home-head">
@@ -11846,17 +11858,19 @@ window.MapleEnhancementBridge={
   <p id="desk-search-count" role="status" aria-live="polite" aria-atomic="true"></p><div id="desk-search-results" class="desk-search-results"></div>
   <p class="desk-search-hint"><span><kbd>↑</kbd> <kbd>↓</kbd> 이동</span><span><kbd>Enter</kbd> 열기</span><span><kbd>Esc</kbd> 닫기</span></p>
 </dialog>
-<script src="assets/workspace.js?v=20261122-finder"></script>
+<script src="assets/workspace.js?v=20261130-title"></script>
 <script src="assets/public-boss-demo.js?v=20261124-1"></script>
 <script src="assets/boss-settlement-entry.js?v=20261124-1"></script>
 <script src="assets/play-desk.js?v=20261124-settlement"></script>
 <script src="assets/maple-workspace.js?v=20261125-focus"></script>
 <script src="assets/maple-official-theme.js?v=20261122-finder"></script>
 <script src="assets/home-characters.js?v=20261125-2"></script>
+<script src="assets/home-first-guide.js?v=20261130-1"></script>
 <script src="assets/disclosure-motion.js?v=20261111-1"></script>
 <footer class="site-footer">
   <span class="site-footer-api-notice">본 서비스는 <strong>NEXON Open API</strong>를 이용하는 비공식 서비스입니다.</span>
   <a href="guide/">사용 가이드·계산 사례</a>
+  <a href="guide/crystal-prices/">결정석 가격표</a>
   <a href="about/">사이트 소개</a>
   <a href="api/">API 연동 안내</a>
   <a href="privacy.html">개인정보·쿠키 안내</a>

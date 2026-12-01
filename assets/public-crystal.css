@@ -1,0 +1,85 @@
+/* 결정석 가격표와 주간 판매 계획. 색은 공개 안내의 변수만 써서 밝은·어두운 화면을 함께 따릅니다. */
+.crystal-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.crystal-jump a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel-soft);color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
+.crystal-jump a:hover{border-color:var(--gold)}
+.crystal-jump a:last-child{border-color:var(--gold);color:var(--gold)}
+.crystal-table td.amount{text-align:right;white-space:nowrap;color:var(--text);font-weight:700}
+.crystal-table td.amount small{display:block;color:var(--sub);font-size:13px;font-weight:400}
+.crystal-table th[scope="row"]{font-weight:700}
+.crystal-table tr[hidden]{display:none}
+.crystal-diff{display:inline-block;margin-left:2px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--sub);font-size:13px;font-weight:700;white-space:nowrap}
+.crystal-note{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--gold);color:var(--on-gold,#fff);font-size:12px;font-weight:700;white-space:nowrap}
+.table-footnote{max-width:none;margin:10px 0 0;font-size:14px;line-height:1.75}
+.crystal-controls{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);align-items:end;gap:0 16px;margin:24px 0 0}
+.crystal-controls[hidden]{display:none}
+.crystal-controls label{display:grid;gap:4px;min-width:0;color:var(--sub);font-size:13px;font-weight:700}
+.crystal-controls :is(select,input),#crystal-plan-form :is(select,input,button){box-sizing:border-box;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--border-strong,#a6a8b5);border-radius:8px;background:var(--field);color:var(--text);font:inherit}
+.crystal-controls :is(select,input){width:100%}
+.crystal-controls p{grid-column:1 / -1;margin:12px 0 0;font-size:14px}
+/* 찾기 결과 문구는 비어 있을 때도 그려 둡니다. 화면 낭독기가 새로 생긴 문구를 놓치지 않습니다. */
+.crystal-controls p:empty{margin:0}
+.crystal-history{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.crystal-history li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:baseline;gap:4px 14px;max-width:none;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel-soft);color:var(--text)}
+.crystal-history time{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.crystal-history a{font-size:14px;white-space:nowrap}
+
+.plan-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.plan-stats>div{min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel-soft)}
+.plan-stats dt{color:var(--sub);font-size:13px}
+.plan-stats dd{margin:4px 0 0;color:var(--text);font-size:clamp(16px,2vw,20px);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.plan-stats>div:nth-child(2) dd{color:var(--green)}
+.plan-stats[data-over="true"]>div:nth-child(3) dd{color:var(--red,#ad2843)}
+#crystal-plan-form{min-width:0;margin:0}
+.plan-head,.plan-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 84px 150px 90px 60px;align-items:center;gap:8px}
+.plan-head{padding:0 12px 6px;color:var(--sub);font-size:13px;font-weight:700}
+.plan-list{display:grid;gap:6px}
+.plan-row{min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
+.plan-row[data-state="none"]{background:var(--panel-soft);color:var(--sub)}
+.plan-row[data-state="part"]{border-color:var(--gold)}
+.plan-row :is(select,input){width:100%}
+.plan-name{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.plan-value{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.plan-value[data-ref]::after{content:"참고값";display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--gold);color:var(--on-gold,#fff);font-size:12px;font-weight:700;white-space:nowrap;vertical-align:1px}
+.plan-state{font-size:14px;font-weight:700;white-space:nowrap;color:var(--green)}
+.plan-row[data-state="part"] .plan-state{color:var(--gold)}
+.plan-row[data-state="none"] .plan-state{color:var(--red,#ad2843)}
+.plan-row[data-state="empty"] .plan-state{color:var(--sub)}
+#crystal-plan-form .plan-remove{padding-inline:8px;font-size:13px;cursor:pointer}
+#crystal-plan-form input[aria-invalid="true"]{border-color:var(--red,#ad2843);border-width:2px}
+.plan-message{margin:10px 0 0;color:var(--red,#ad2843);font-size:14px;font-weight:700}
+.plan-message:empty{margin:0}
+.plan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.plan-actions[hidden]{display:none}
+#crystal-plan-form .plan-actions button{cursor:pointer;font-weight:700}
+#crystal-plan-form .plan-actions button:first-child{border-color:var(--gold);background:var(--gold);color:var(--on-gold,#fff)}
+#crystal-plan-form :is(button,select,input):disabled{opacity:.6;cursor:default}
+.plan-rules{display:grid;gap:6px;margin:0;padding-left:20px}
+.plan-rules li{max-width:none;margin:0}
+.crystal-scroll-hint{display:none;max-width:none;margin:0 0 4px;color:var(--sub);font-size:13px}
+/* 줄이 좁아지면 결정석 이름과 삭제를 윗줄에, 인원·개수·값을 아랫줄에 둡니다. 값과 판매 상태는 남은 폭을 모두 씁니다. */
+@media(max-width:900px){
+  .plan-head{display:none}
+  .plan-row{grid-template-columns:78px 66px minmax(0,1fr) auto;grid-template-areas:"boss boss boss remove" "party count value value" "party count state state";gap:4px 8px}
+  .plan-row>:nth-child(1){grid-area:boss}
+  .plan-row>:nth-child(2){grid-area:party}
+  .plan-row>:nth-child(3){grid-area:count}
+  .plan-row>:nth-child(4){grid-area:value;align-self:end}
+  .plan-row>:nth-child(5){grid-area:state;align-self:start}
+  .plan-row>:nth-child(6){grid-area:remove}
+  .plan-value{white-space:normal}
+}
+@media(max-width:760px){
+  .crystal-controls{grid-template-columns:minmax(0,1fr)}
+  .crystal-controls label+label{margin-top:12px}
+  .crystal-history li{grid-template-columns:minmax(0,1fr)}
+  .plan-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+  .crystal-table :is(th,td){padding-inline:6px}
+  .plan-row{grid-template-columns:78px 60px minmax(0,1fr) auto}
+  .plan-value{font-size:14px}
+}
+@media(max-width:340px){
+  .crystal-scroll-hint{display:block}
+  .plan-value{font-size:13px}
+}

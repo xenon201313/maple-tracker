@@ -12,6 +12,15 @@ const server=http.createServer((req,res)=>{let name=new URL(req.url,'http://loca
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});await fixtureDismissPatchNotes(context);
   await context.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin);await page.evaluate(()=>document.fonts.ready);
+  // 기록이 없는 장부는 수익 요약 앞에 계산 안내가 먼저 나옵니다. 작은 화면에서도 요약과 안내는 계정 영역보다 앞에 둡니다.
+  for(const [width,height]of [[320,844],[390,844]]){
+   await page.setViewportSize({width,height});await page.evaluate(()=>{openPage('home');window.scrollTo(0,0);});
+   const empty=await page.evaluate(()=>{const top=selector=>document.querySelector(selector).getBoundingClientRect().top;return {actions:top('.workspace-quick-actions'),guide:top('#home-first-guide'),summary:top('.home-overview'),panel:top('.home-account-panel')};});
+   assert(empty.actions<height&&empty.actions<empty.guide&&empty.guide<empty.summary&&empty.summary<empty.panel,width+' 빈 장부는 빠른 기록·계산 안내·수익 요약·계정 영역 순서');
+  }
+  // 아래의 결과 우선 배치는 기록이 있는 장부를 기준으로 확인합니다. 가상 재획 한 건만 사용합니다.
+  await page.setViewportSize({width:1440,height:1000});
+  await page.evaluate(()=>{db.records={[todayStr()]:{sessions:[{id:'login-visibility-hunt',kind:'hunt',runs:1,meso:'100000000',erda:0,erdaSettled:0,erdaUnitPrice:'0',erdaFee:3,charName:'',createdAt:Date.now(),updatedAt:Date.now()}]}};save();renderAll();});
   const baseline=await page.evaluate(()=>localStorage.getItem('mapleTracker.v2'));
   for(const [width,height]of [[320,844],[390,844],[768,1000],[1440,1000]]){
    await page.setViewportSize({width,height});await page.evaluate(()=>{openPage('home');window.scrollTo(0,0);});

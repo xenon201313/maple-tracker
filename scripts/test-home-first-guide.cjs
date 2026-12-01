@@ -1,0 +1,221 @@
+// 한 번도 쓰지 않은 장부의 첫 화면 안내를 검사합니다. 가상 기록만 사용하며 외부 요청을 막습니다.
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { fixtureDismissPatchNotes } = require('./helpers/patch-notes.cjs');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const server = http.createServer((req, res) => {
+  let name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  if (name.endsWith('/')) name += 'index.html';
+  const file = path.resolve(root, '.' + name);
+  if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
+  fs.readFile(file, (error, body) => error ? res.writeHead(404).end() : res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' }).end(body));
+});
+
+// 1. 홈의 계산 사례는 연결한 가이드에 있는 숫자만 씁니다.
+const home = read('index.html');
+const guide = home.match(/<section class="card home-first-guide"[\s\S]*?<\/section>/)?.[0];
+assert.ok(guide, '홈의 첫 화면 안내');
+const examples = Array.from(guide.matchAll(/<a href="([^"#]+)#[^"]*"><span>[^<]*<\/span><b>([^<]*)<\/b><small>[^<]*<\/small><\/a>/g));
+assert.equal(examples.length, 3, '계산 예시 세 가지');
+for (const [, href, answer] of examples) {
+  const target = read(href + 'index.html').replace(/<[^>]+>/g, ' ');
+  const amounts = answer.match(/\d[\d,]*\d만?/g) || [];
+  assert.ok(amounts.length >= 1, href + ' 예시의 금액');
+  for (const amount of amounts) assert.ok(target.includes(amount), `${href} 가이드에 없는 금액: ${amount}`);
+}
+// 설명 문단 없이 제목·예시·링크만 둡니다.
+assert.equal((guide.match(/<p/g) || []).length, 0, '첫 화면 안내에 설명 문단을 넣지 않음');
+for (const href of ['guide/crystal-prices/', 'guide/crystal-plan/', 'guide/']) {
+  assert.ok(guide.includes(`href="${href}"`), '첫 화면 안내의 링크: ' + href);
+  assert.ok(fs.existsSync(path.join(root, href, 'index.html')), '링크 대상 문서: ' + href);
+}
+assert.doesNotMatch(read('assets/home-first-guide.js'), /localStorage|sessionStorage|setItem|fetch\(|save\(/, '표시 코드는 저장소와 장부를 쓰지 않음');
+// 첫 그리기 전 확인(머리말의 정규식)은 계획 도구의 모든 구역과 강화 내역·자동 보관본을 함께 봅니다.
+const headCheck = home.match(/try\{if\(\/(.+?)\/\.test\(localStorage\.getItem\('mapleTracker\.v2'\)/)?.[1];
+assert.ok(headCheck, '머리말의 장부 확인');
+const plannerSections = read('assets/planner-state.js').match(/const sections=Object\.freeze\(\[([^\]]+)\]\)/)[1].match(/[A-Za-z]+/g);
+assert.ok(plannerSections.length >= 9, '계획 도구 구역 목록');
+for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', ...plannerSections]) {
+  assert.match(headCheck, new RegExp('[:|]' + key + '[|)]'), '첫 그리기 전 확인 대상: ' + key);
+}
+
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+    await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    await fixtureDismissPatchNotes(context);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(origin);
+    await page.evaluate(() => document.fonts.ready);
+    const filled = () => page.evaluate(() => document.documentElement.classList.contains('ledger-has-records'));
+    const section = page.locator('#home-first-guide');
+    const oldLinks = page.locator('#home-public-guides');
+
+    // 2. 빈 장부: 빠른 기록 아래, 수익 요약 위에 안내가 보입니다. 기존 요약과 기록 버튼은 그대로입니다.
+    assert.equal(await filled(), false, '빈 장부');
+    assert.equal(await page.title(), '나만의 메계부 | 메이플 재획·보스 수익 기록장');
+    for (const [width, height] of [[320, 844], [390, 844], [768, 1000], [1024, 768], [1440, 1000], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => openPage('home'));
+      assert.equal(await section.isVisible(), true, width + ' 첫 화면 안내 표시');
+      // 예시가 같은 세 계산으로 이어지므로 같은 링크 묶음을 겹쳐 보이지 않습니다.
+      assert.equal(await oldLinks.isVisible(), false, width + ' 같은 링크 묶음 숨김');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2), false, width + ' 가로 넘침');
+      const order = await page.evaluate(() => {
+        const top = selector => document.querySelector(selector).getBoundingClientRect().top;
+        return { actions: top('.workspace-quick-actions'), guide: top('#home-first-guide'), summary: top('.home-overview') };
+      });
+      assert.ok(order.actions < order.guide && order.guide < order.summary, width + ' 빠른 기록 → 안내 → 수익 요약 순서');
+      assert.equal(await page.locator('#home-summary .home-summary').count(), 4, width + ' 기존 수익 요약 유지');
+      for (const link of await section.locator('a').all()) {
+        const box = await link.boundingBox();
+        assert.ok(box && box.height >= 24 && box.width >= 44, width + ' 링크 크기');
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    // 3. 기록을 남기면 안내가 사라지고, 기록을 모두 지우면 다시 보입니다. 표시 전환은 장부를 바꾸지 않습니다.
+    await page.evaluate(() => {
+      const date = todayStr();
+      db.records = { [date]: { sessions: [{ id: 'first-guide-hunt', kind: 'hunt', runs: 1, meso: '100000000', erda: 0, erdaSettled: 0, erdaUnitPrice: '0', erdaFee: 3, charName: '', createdAt: Date.now(), updatedAt: Date.now() }] } };
+      save(); renderAll();
+    });
+    const snapshot = () => page.evaluate(() => JSON.stringify({ records: db.records, chars: db.chars, profits: db.profits, expenses: db.expenses, planner: db.planner }));
+    const baseline = await snapshot();
+    assert.equal(await filled(), true, '기록이 생기면 장부 화면');
+    assert.equal(await section.isVisible(), false, '기록이 있으면 안내 숨김');
+    assert.equal(await oldLinks.isVisible(), true, '쓰던 장부의 링크 묶음은 그대로');
+    assert.equal(await page.locator('.home-overview').isVisible(), true);
+    await page.evaluate(() => openPage('daily'));
+    assert.equal(await page.title(), '재획 기록 | 나만의 메계부');
+    await page.evaluate(() => openPage('home'));
+    assert.equal(await snapshot(), baseline, '화면 전환이 장부를 바꾸지 않음');
+
+    // 새로 열 때는 장부 스크립트를 기다리지 않고 처음부터 안내를 건너뜁니다.
+    const second = await context.newPage();
+    await second.route('**/assets/home-first-guide.js*', route => route.abort());
+    await second.goto(origin);
+    assert.equal(await second.evaluate(() => document.documentElement.classList.contains('ledger-has-records')), true, '첫 그리기 전에 기록 여부 확인');
+    assert.equal(await second.locator('#home-first-guide').isVisible(), false);
+    await second.close();
+
+    // 캐릭터만 등록한 장부도 기록이 있는 장부로 봅니다.
+    await page.evaluate(() => { db.records = {}; db.chars = [normalizeChar({ name: '안내 검증 캐릭터', server: 'main', worldName: '크로아' })]; save(); renderAll(); });
+    assert.equal(await filled(), true, '캐릭터 등록 장부');
+    // 모두 지워도 자동 보관본이 남은 장부는 쓰던 장부로 봅니다. 안내가 다시 끼어들어 화면을 밀지 않습니다.
+    await page.evaluate(() => { db.chars = []; save(); renderAll(); });
+    assert.equal(await page.evaluate(() => db.backupSnapshots.length > 0 && !hasTrackerDataForBackup(db)), true, '기록은 비었고 자동 보관본만 남음');
+    assert.equal(await filled(), true, '기록을 모두 지운 장부');
+    assert.equal(await section.isVisible(), false);
+    // 보관본까지 없으면 한 번도 쓰지 않은 장부와 같습니다.
+    await page.evaluate(() => { db.backupSnapshots = []; save(); renderAll(); });
+    assert.equal(await filled(), false, '보관본도 없는 빈 장부');
+    assert.equal(await section.isVisible(), true);
+
+    // 강화 내역만 있는 장부도 쓰던 장부입니다. 확인한 강화 지출은 기록·손익 목록이 아니라 강화 내역에만 저장됩니다.
+    await page.evaluate(() => {
+      const raw = { id: 'first-guide-star', character_name: '안내 검증 캐릭터', target_item: '가상 장비', date_create: todayStr() + 'T12:00:00+09:00', before_starforce_count: 19, after_starforce_count: 20, starforce_event_list: [] };
+      MapleEnhancementBridge.commit({ events: [MapleEnhancements.event('starforce', raw, 'first-guide-fixture')] });
+    });
+    assert.equal(await page.evaluate(() => db.enhancements.events.length === 1 && !db.chars.length && !db.profits.length && !db.expenses.length && !Object.keys(db.records).length), true, '강화 내역만 있는 장부');
+    assert.equal(await filled(), true, '강화 내역만 있는 장부는 쓰던 장부');
+    assert.equal(await section.isVisible(), false);
+    await page.evaluate(() => { db.enhancements = MapleEnhancements.normalize(); db.backupSnapshots = []; save(); renderAll(); });
+    assert.equal(await filled(), false);
+
+    // 미정산함 같은 계획 자료만 있어도 장부 화면을 유지합니다.
+    await page.evaluate(() => { db.planner = MaplePlannerState.normalize({ trades: [{ id: 'first-guide-trade', itemName: '가상 드랍', quantity: 1, acquiredDate: todayStr(), sales: [], updatedAt: Date.now() }] }); save(); renderAll(); });
+    assert.equal(await filled(), true, '계획 자료가 있는 장부');
+    assert.deepEqual(errors, []);
+
+    // 3-1. 저장된 장부의 종류별로, 첫 그리기 전 확인과 장부를 읽은 뒤의 확인이 같아야 합니다.
+    //      둘이 다르면 화면을 연 뒤에 안내가 끼어들거나 사라지면서 아래 내용이 밀립니다.
+    const stored = await page.evaluate(() => {
+      const day = todayStr(), now = Date.now();
+      const base = () => ({ records: {}, chars: [], settings: {}, profits: [], expenses: [], backupSnapshots: [], huntTombstones: [] });
+      const hunt = { [day]: { sessions: [{ id: 'first-guide-shape', kind: 'hunt', runs: 1, meso: '100000000', erda: 0, erdaSettled: 0, erdaUnitPrice: '0', erdaFee: 3, charName: '', createdAt: now, updatedAt: now }] } };
+      const trade = { id: 'first-guide-shape-trade', itemName: '가상 드랍', quantity: 1, acquiredDate: day, sales: [], updatedAt: now };
+      const star = MapleEnhancements.event('starforce', { id: 'first-guide-shape-star', character_name: '안내 검증 캐릭터', target_item: '가상 장비', date_create: day + 'T12:00:00+09:00', before_starforce_count: 19, after_starforce_count: 20, starforce_event_list: [] }, 'first-guide-fixture');
+      const shapes = {
+        '저장된 장부 없음': null,
+        '설정만 있는 장부': { ...base(), settings: { theme: 'dark' } },
+        '재획 기록': { ...base(), records: hunt },
+        '캐릭터': { ...base(), chars: [normalizeChar({ name: '안내 검증 캐릭터', server: 'main', worldName: '크로아' })] },
+        '손익 기록': { ...base(), profits: [normalizeProfitRecord({ id: 'first-guide-profit', date: day, type: 'potential', costs: [], outputs: [] })] },
+        '지출 기록': { ...base(), expenses: [normalizeExpenseRecord({ id: 'first-guide-expense', date: day, amount: '1234', category: 'equipment' })] },
+        '강화 내역': { ...base(), enhancements: MapleEnhancements.merge({ events: [star] }) },
+        '계획 자료': { ...base(), planner: MaplePlannerState.normalize({ trades: [trade] }) },
+        '삭제 표식만 남은 계획 자료': { ...base(), planner: MaplePlannerState.normalize({ trades: [{ ...trade, deletedAt: now }] }) },
+        '자동 보관본만 남은 장부': { ...base(), backupSnapshots: [{ id: 'auto_first_guide', month: day.slice(0, 7), createdAt: new Date(now).toISOString(), data: { ...base(), records: hunt } }] }
+      };
+      return Object.entries(shapes).map(([name, value]) => [name, value && JSON.stringify(value)]);
+    });
+    await context.close();
+    assert.match(stored.find(([name]) => name === '삭제 표식만 남은 계획 자료')[1], /"deletedAt":\d/, '삭제 표식 보존');
+    for (const [name, value] of stored) {
+      const used = !['저장된 장부 없음', '설정만 있는 장부'].includes(name);
+      const shaped = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+      await shaped.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      await fixtureDismissPatchNotes(shaped);
+      await shaped.addInitScript(text => { try { if (text === null) localStorage.removeItem('mapleTracker.v2'); else localStorage.setItem('mapleTracker.v2', text); } catch {} }, value);
+      // 장부 스크립트의 최종 판단을 막고 머리말의 확인만 봅니다.
+      const early = await shaped.newPage();
+      await early.route('**/assets/home-first-guide.js*', route => route.abort());
+      await early.goto(origin);
+      assert.equal(await early.evaluate(() => document.documentElement.classList.contains('ledger-has-records')), used, name + ': 첫 그리기 전 확인');
+      await early.close();
+      const full = await shaped.newPage();
+      const shapedErrors = [];
+      full.on('pageerror', error => shapedErrors.push(error.message));
+      await full.goto(origin);
+      assert.equal(await full.evaluate(() => document.documentElement.classList.contains('ledger-has-records')), used, name + ': 장부를 읽은 뒤의 확인');
+      assert.equal(await full.locator('#home-first-guide').isVisible(), !used, name + ': 첫 화면 안내');
+      assert.equal(await full.locator('#home-public-guides').isVisible(), used, name + ': 기존 링크 묶음');
+      assert.deepEqual(shapedErrors, [], name);
+      await shaped.close();
+    }
+
+    // 4. 어두운 화면에서도 본문과 배경이 구분됩니다.
+    const dark = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+    await dark.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    await fixtureDismissPatchNotes(dark);
+    await dark.addInitScript(() => { try { localStorage.setItem('maple_ui_theme_v1', 'dark'); } catch {} });
+    const darkPage = await dark.newPage();
+    await darkPage.goto(origin);
+    const contrast = await darkPage.evaluate(() => {
+      const parse = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const luminance = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+      const card = document.querySelector('.first-guide-examples a');
+      const background = parse(getComputedStyle(card).backgroundColor);
+      return ['span', 'b', 'small'].map(tag => ratio(parse(getComputedStyle(card.querySelector(tag)).color), background));
+    });
+    for (const value of contrast) assert.ok(value >= 4.5, '어두운 화면 글자 대비 ' + value.toFixed(2));
+    await dark.close();
+
+    // 5. JavaScript가 꺼져 있어도 안내와 계산 사례는 읽을 수 있습니다.
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    await plain.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    const plainPage = await plain.newPage();
+    await plainPage.goto(origin);
+    assert.equal(await plainPage.locator('#home-first-guide').isVisible(), true);
+    assert.match(await plainPage.locator('#home-first-guide').innerText(), /497,435,800 메소/);
+    await plain.close();
+    console.log('홈 첫 화면 안내: 6개 화면 크기·빈 장부 표시와 배치·기록/캐릭터/강화 내역/계획 자료/자동 보관본에 따른 전환·장부 10종의 첫 그리기 전 판별 일치·장부 불변·어두운 화면 대비·정적 본문 통과.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

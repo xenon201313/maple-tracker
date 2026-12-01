@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<script src="../../assets/theme-mode.js?v=20261114-1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="google-adsense-account" content="ca-pub-7107280230386162">
+<title>주간 결정석 판매 계획 | 나만의 메계부</title>
+<meta name="description" content="메이플ID당 주 90개인 결정석 판매 한도 안에서 어떤 결정석을 팔지 계산합니다. 이번 주에 얻는 결정석을 넣으면 값이 높은 순서로 판매와 한도 밖을 나눠 보여 줍니다.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://maple-trackers.com/guide/crystal-plan/">
+<link rel="icon" type="image/png" href="../../assets/icon.png?v=20260908">
+<link rel="stylesheet" href="../../assets/public-pages.css?v=20261111-1">
+<link rel="stylesheet" href="../../assets/typography.css?v=20260907-1">
+<link rel="stylesheet" href="../../assets/public-crystal.css?v=20261201-1">
+<script defer src="../../assets/crystal-price-data.js?v=0f88d3df3a"></script>
+<script defer src="../../assets/crystal-plan-core.js?v=20261201-1"></script>
+<script defer src="../../assets/public-crystal-plan.js?v=20261201-1"></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="나만의 메계부">
+<meta property="og:title" content="주간 결정석 판매 계획">
+<meta property="og:description" content="메이플ID당 주 90개인 결정석 판매 한도 안에서 어떤 결정석을 팔지 계산합니다. 이번 주에 얻는 결정석을 넣으면 값이 높은 순서로 판매와 한도 밖을 나눠 보여 줍니다.">
+<meta property="og:url" content="https://maple-trackers.com/guide/crystal-plan/">
+<meta property="og:image" content="https://maple-trackers.com/thumbnail.png?v=20260908">
+<link rel="stylesheet" href="../../assets/theme-mode.css?v=20261114-2">
+</head>
+<body class="article-page">
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="../../"><img src="../../assets/icon.png?v=20260908" alt="">나만의 메계부</a>
+    <nav class="nav" aria-label="주요 페이지"><a href="../../">기록장</a><a href="../">사용 가이드</a><a href="../../about/">사이트 소개</a><a href="../../api/">API 연동</a></nav>
+  </header>
+  <main>
+    <header class="hero">
+      <p class="eyebrow"><a href="../#reference-data">결정석 가격표·판매 계획</a></p>
+      <h1>주간 결정석 판매 계획</h1>
+      <p class="lead">결정석은 메이플ID당 한 주에 <!-- gen:limit -->90<!-- /gen:limit -->개까지 팔 수 있습니다. 이번 주에 얻는 결정석을 넣으면 값이 높은 순서로 어디까지 팔지 보여 줍니다.</p>
+      <p class="article-meta">가격 확인일 <time datetime="2026-12-01" data-crystal-date>2026년 12월 1일</time> · 입력은 저장하지 않습니다 · <a href="../crystal-prices/">결정석 가격표</a></p>
+    </header>
+    <article aria-label="판매 계획 본문">
+<section class="section" id="plan">
+  <h2>이번 주 결정석</h2>
+  <dl class="plan-stats" data-plan-stats aria-live="polite"><!-- gen:plan-stats --><div><dt>판매</dt><dd>90 / 90개</dd></div><div><dt>주간 수입</dt><dd>12억 4만 6,666 메소</dd></div><div><dt>한도 밖</dt><dd>17개 · 4,998만 메소</dd></div><div><dt>판매 기준선</dt><dd>407만 메소</dd></div><!-- /gen:plan-stats --></dl>
+  <form id="crystal-plan-form" aria-label="이번 주에 얻는 결정석" autocomplete="off">
+    <div class="plan-head" aria-hidden="true"><span>결정석</span><span>파티</span><span>개수</span><span>1개 값</span><span>판매</span><span></span></div>
+    <div class="plan-list" role="list" data-plan-rows>
+      <!-- gen:plan-rows --><div class="plan-row" role="listitem" data-state="all"><span class="plan-name">듄켈 (하드)</span><span>솔플</span><span>1개</span><span class="plan-value">8,960만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">윌 (하드)</span><span>솔플</span><span>1개</span><span class="plan-value">7,320만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">가디언 엔젤 슬라임 (카오스)</span><span>솔플</span><span>1개</span><span class="plan-value">7,130만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">더스크 (카오스)</span><span>솔플</span><span>1개</span><span class="plan-value">6,630만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">루시드 (하드)</span><span>솔플</span><span>1개</span><span class="plan-value">5,970만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">선택받은 세렌 (노멀)</span><span>3인</span><span>1개</span><span class="plan-value">5,566만 6,666</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">진 힐라 (하드)</span><span>2인</span><span>1개</span><span class="plan-value">5,000만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">스우 (하드)</span><span>솔플</span><span>1개</span><span class="plan-value">4,890만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">데미안 (하드)</span><span>솔플</span><span>1개</span><span class="plan-value">4,640만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">윌 (이지)</span><span>솔플</span><span>7개</span><span class="plan-value">1,610만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">루시드 (이지)</span><span>솔플</span><span>7개</span><span class="plan-value">1,490만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">가디언 엔젤 슬라임 (노멀)</span><span>솔플</span><span>7개</span><span class="plan-value">1,270만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">데미안 (노멀)</span><span>솔플</span><span>7개</span><span class="plan-value">875만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">스우 (노멀)</span><span>솔플</span><span>7개</span><span class="plan-value">835만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">파풀라투스 (카오스)</span><span>솔플</span><span>8개</span><span class="plan-value">655만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">벨룸 (카오스)</span><span>솔플</span><span>8개</span><span class="plan-value">464만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">매그너스 (하드)</span><span>솔플</span><span>8개</span><span class="plan-value">428만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">피에르 (카오스)</span><span>솔플</span><span>8개</span><span class="plan-value">408만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="all"><span class="plan-name">반반 (카오스)</span><span>솔플</span><span>8개</span><span class="plan-value">407만</span><span class="plan-state">전부 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="part"><span class="plan-name">블러디퀸 (카오스)</span><span>솔플</span><span>8개</span><span class="plan-value">407만</span><span class="plan-state">6개만 판매</span></div>
+      <div class="plan-row" role="listitem" data-state="none"><span class="plan-name">자쿰 (카오스)</span><span>솔플</span><span>8개</span><span class="plan-value">404만</span><span class="plan-state">한도 밖</span></div>
+      <div class="plan-row" role="listitem" data-state="none"><span class="plan-name">시그너스 (노멀) <span class="crystal-diff">일간</span></span><span>솔플</span><span>7개</span><span class="plan-value">136만</span><span class="plan-state">한도 밖</span></div><!-- /gen:plan-rows -->
+    </div>
+    <p class="plan-message" role="status" aria-live="polite" data-plan-message></p>
+    <div class="plan-actions" data-plan-actions hidden><button type="button" data-plan-add>결정석 추가</button><button type="button" data-plan-sort>값 순서로 정렬</button><button type="button" data-plan-example>예시로 되돌리기</button><button type="button" data-plan-clear>모두 지우기</button></div>
+  </form>
+  <noscript><p>결정석을 직접 넣으려면 JavaScript를 켜 주세요.</p></noscript>
+  <p class="table-footnote">처음 보이는 조합은 본캐 1개와 부캐 7개를 가정한 가상 예시입니다. 일간 보스는 매일 잡는다면 7개로 넣습니다.</p>
+</section>
+<section class="section" id="rules">
+  <h2>계산 기준</h2>
+  <ul class="plan-rules">
+    <li>일반 월드의 판매량을 메이플ID 기준으로 합칩니다. 챌린저스·스페셜 월드는 따로 셉니다.</li>
+    <li>1개 값은 결정석 가격을 파티 인원으로 나눈 금액입니다.</li>
+    <li>주간·월간·일간 결정석을 같은 한도로 셉니다. 잡고 팔지 않은 결정석은 세지 않습니다.</li><!-- gen:plan-reference -->
+    <li><span class="crystal-note">참고값</span> 발드릭스 (익스트림), 림보 (익스트림)의 가격은 공식 표에서 확인하지 못한 값입니다.</li><!-- /gen:plan-reference -->
+  </ul>
+  <div class="link-list"><a href="../crystal-prices/">결정석 가격표</a><a href="../../updates/2026-11/">판매 한도 기록 기준</a><a href="/?page=boss">주간 보스 기록장</a></div>
+</section>
+    </article>
+  </main>
+  <footer><a href="../">사용 가이드</a><a href="../../about/">사이트 소개·문의</a><a href="../../privacy.html">개인정보·쿠키 안내</a><span>크로아/얀보 제작 · NEXON의 비공식 서비스</span></footer>
+</div>
+</body>
+</html>

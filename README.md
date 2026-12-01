@@ -21,6 +21,8 @@
 - NEXON Open API 기반 캐릭터 프로필 등록과 캐릭터 이미지 표시
 - 별도 [API 연동 랜딩](https://maple-trackers.com/api/)에서 키 발급과 캐릭터 등록 흐름 안내
 - 공개 [사용 가이드](https://maple-trackers.com/guide/)와 [사이트 소개](https://maple-trackers.com/about/) 제공
+- 공개 [보스 결정석 가격표](https://maple-trackers.com/guide/crystal-prices/)와 [주간 결정석 판매 계획](https://maple-trackers.com/guide/crystal-plan/). 표와 계산 자료는 `npm run build:crystal-pages`가 장부의 가격 함수에서 생성합니다.
+- 한 번도 쓰지 않은 장부의 홈에는 계산 예시 세 가지를 먼저 보여 줍니다. 쓰던 장부(기록·캐릭터·강화 내역·계획 자료가 있거나 자동 보관본이 남은 장부)의 홈은 그대로입니다.
 - 넥슨 계정별 장부 동기화, 기존 API 키 보관함 유지, JSON 백업/복원과 월간 자동 보관
 - 강화 API 이력 수집, 추정 지출 검토와 확정 반영. 프렌즈 로그인 서버 설정 및 제한 사항은 [FRIENDS_SETUP.md](FRIENDS_SETUP.md) 참고
 
@@ -63,6 +65,8 @@ AI가 제안한 구현은 실제 사용 흐름과 메이플스토리 보스 규�
 - 계획은 `mapleTracker.v2` 안의 `planner` 영역에 저장합니다. 기존 통계 원본을 자동으로 다시 쓰거나 정산 수익을 중복 반영하지 않습니다. 심볼 비용은 확인한 총액/단계별 금액을 직접 입력하며 보유 메소·시세·실제 판매일은 API 자동 조회 대상이 아닙니다.
 - 넥슨 로그인으로 새 장비·심볼 조회를 사용하려면 웹 배포와 함께 장부 API Worker의 `friends.mjs`도 배포합니다. 기존 운영자 `NEXON_API_KEY` Secret과 로그인 권한을 그대로 사용합니다.
 - `assets/workspace.css`, `assets/workspace.js`는 기록 저장 구조와 분리된 화면·탐색 계층입니다.
+- `npm run test:crystal-pages`: 결정석 가격표와 판매 계획이 장부 가격과 일치하는지, 파티 인원 보기·세 표 함께 찾기·판매 한도 계산·입력 오류·참고값 표시·좁은 화면에서 값이 가려지지 않는지·정적 예시·저장소 미접근을 검사합니다. 가격 규칙을 바꾼 뒤 실패하면 `npm run build:crystal-pages`로 표를 다시 만듭니다. 시행일이 정해진 규칙이 8주 안에 있으면 생성기가 다시 만들 주를 알려 줍니다.
+- `npm run test:home-first`: 한 번도 쓰지 않은 장부의 첫 화면 안내, 기록·캐릭터·강화 내역·계획 자료·자동 보관본에 따른 전환, 첫 그리기 전 확인과 장부를 읽은 뒤 확인의 일치, 장부 불변을 가상 기록으로 검사합니다.
 - `npm run test:data-safety`: 재획 보호 및 클라우드 이력 회귀 테스트
 - `npm run test:enhancements`: 강화 추정, 중복 방지, OAuth 보안 및 지출 반영 회귀 테스트
 - `npx playwright install chromium` 후 `npm run test:ui`: 임시 로컬 서버와 격리된 브라우저에서 PC·모바일 화면, 메뉴, 저장, 백업, 드랍 기록 유지 확인

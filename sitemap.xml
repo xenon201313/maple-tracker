@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://maple-trackers.com/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://maple-trackers.com/api/</loc>
@@ -10,7 +10,7 @@
   </url>
   <url>
     <loc>https://maple-trackers.com/guide/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://maple-trackers.com/about/</loc>
@@ -30,7 +30,7 @@
   </url>
   <url>
     <loc>https://maple-trackers.com/guide/boss-settlement/</loc>
-    <lastmod>2026-11-24</lastmod>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://maple-trackers.com/guide/profit-expense/</loc>
@@ -47,5 +47,13 @@
   <url>
     <loc>https://maple-trackers.com/updates/2026-11/</loc>
     <lastmod>2026-11-19</lastmod>
+  </url>
+  <url>
+    <loc>https://maple-trackers.com/guide/crystal-prices/</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://maple-trackers.com/guide/crystal-plan/</loc>
+    <lastmod>2026-12-01</lastmod>
   </url>
 </urlset>
