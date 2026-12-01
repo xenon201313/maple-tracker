@@ -3,7 +3,7 @@
 <head>
 <meta name="referrer" content="no-referrer">
 <script src="assets/theme-mode.js?v=20261114-1"></script>
-<script src="assets/patch-notes-data.js?v=20261201-3"></script>
+<script src="assets/patch-notes-data.js?v=20261201-4"></script>
 <script src="assets/patch-notes.js?v=20261201-2"></script>
 <link rel="preload" as="script" href="assets/equipment-icons.js?v=20261122-1">
 <script src="assets/enhancement-ledger.js?v=20261122-2"></script>
@@ -5276,7 +5276,7 @@ function normalizeBackupSnapshots(snapshots){
     const o=ensureObj(snapshot), month=String(o.month || ''), data=ensureObj(o.data);
     if(!/^\d{4}-\d{2}$/.test(month) || !data.records) return null;
     return {id:String(o.id || ('backup_'+month)),month,createdAt:String(o.createdAt || ''),data:backupDataPayload(data)};
-  }).filter(Boolean).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,3);
+  }).filter(Boolean).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).filter((snapshot,index,list)=>list.findIndex(other=>other.id===snapshot.id)===index).slice(0,3);
 }
 function recoveryDateString(value){
   const raw=typeof value==='number' ? value : (String(value||'').match(/^\d+$/) ? Number(value) : value);
@@ -5591,13 +5591,57 @@ function hasTrackerDataForBackup(source=db){
   const planned=globalThis.MaplePlannerState?.sections.some(section=>(data.planner?.[section]||[]).some(row=>!row.deletedAt));
   return planned || Object.keys(ensureObj(data.records)).length>0 || (Array.isArray(data.chars) && data.chars.length>0) || (Array.isArray(data.profits) && data.profits.length>0) || (Array.isArray(data.expenses) && data.expenses.length>0) || MapleEnhancements.normalize(data.enhancements).events.length>0;
 }
+// 저장 공간이 모자라 브라우저에서 지운 자동 보관본 수, 이번 접속에서 새로 만든(아직 저장 전) 보관본, 이번 달 보관본을 건너뛰는 달입니다.
+// 건너뛴 달은 이 기기의 저장 공간에만 해당하므로 장부가 아닌 별도 키에 둡니다(장부 복구가 찾는 mapleTracker 접두어는 쓰지 않습니다).
+const BACKUP_SKIP_KEY='maple_ui_backup_skipped_month_v1';
+let trimmedBackupSnapshots=0, backupSkippedMonth='', freshBackupId='';
+function backupSkippedFor(month){
+  if(backupSkippedMonth===month) return true;
+  try{ return localStorage.getItem(BACKUP_SKIP_KEY)===month; }catch{ return false; }
+}
 function maybeCreateMonthlyBackup(){
   const month=todayStr().slice(0,7);
+  if(backupSkippedFor(month)) return false;
   db.backupSnapshots=normalizeBackupSnapshots(db.backupSnapshots || []);
   if(!hasTrackerDataForBackup(db) || db.backupSnapshots.some(snapshot=>snapshot.month===month)) return false;
-  db.backupSnapshots.push({id:'auto_'+month+'_'+Date.now(),month,createdAt:new Date().toISOString(),data:backupDataPayload(db)});
+  freshBackupId='auto_'+month+'_'+Date.now();
+  db.backupSnapshots.push({id:freshBackupId,month,createdAt:new Date().toISOString(),data:backupDataPayload(db)});
   db.backupSnapshots=normalizeBackupSnapshots(db.backupSnapshots);
   return true;
+}
+// 브라우저 저장 공간(출처마다 약 5MB)이 모자라 장부를 쓰지 못하면 자동 보관본을 덜어 내며 다시 씁니다. 지금 장부가 보관본보다 우선입니다.
+// 가장 새 보관본은 남기고 오래된 것부터 덜어 냅니다. 가장 새 보관본이 들어가지 않으면 그것만 빼고 이전 보관본을 다시 남겨 봅니다.
+// 모두 덜어도 쓰지 못하면 메모리의 보관본 목록을 원래대로 돌려놓고 원래 오류를 그대로 알립니다.
+function isStorageQuotaError(error){
+  return !!error && (error.name==='QuotaExceededError' || error.name==='NS_ERROR_DOM_QUOTA_REACHED' || error.code===22 || error.code===1014);
+}
+function storeLedger(){
+  const original=db.backupSnapshots;
+  const sorted=Array.isArray(original) ? original.slice().sort((a,b)=>String(b?.createdAt||'').localeCompare(String(a?.createdAt||''))) : [];
+  const candidates=[original];
+  for(let keep=sorted.length-1;keep>=1;keep--) candidates.push(sorted.slice(0,keep));
+  for(let keep=sorted.length-1;keep>=1;keep--) candidates.push(sorted.slice(1,1+keep));
+  if(sorted.length) candidates.push([]);
+  for(let attempt=0;;attempt++){
+    db.backupSnapshots=candidates[attempt];
+    try{ localStorage.setItem(LS_KEY,JSON.stringify(db)); }
+    catch(error){
+      if(isStorageQuotaError(error) && attempt<candidates.length-1) continue;
+      db.backupSnapshots=original;
+      throw error;
+    }
+    if(attempt){
+      const kept=new Set(db.backupSnapshots.map(snapshot=>snapshot?.id));
+      trimmedBackupSnapshots+=sorted.filter(snapshot=>!kept.has(snapshot?.id) && snapshot?.id!==freshBackupId).length;
+      const month=todayStr().slice(0,7);
+      if(sorted.some(snapshot=>snapshot?.month===month) && !db.backupSnapshots.some(snapshot=>snapshot?.month===month)){
+        backupSkippedMonth=month;
+        try{ localStorage.setItem(BACKUP_SKIP_KEY,month); }catch{}
+      }
+    }
+    freshBackupId='';
+    return;
+  }
 }
 function save({journalAfterStorage=false}={}){
   window.MapleAccountSync?.beforeSave();
@@ -5611,7 +5655,7 @@ function save({journalAfterStorage=false}={}){
   maybeCreateMonthlyBackup();
   db.huntTombstones=normalizeHuntTombstones(db.huntTombstones);
   db.updatedAt=Date.now();
-  localStorage.setItem(LS_KEY,JSON.stringify(db));
+  storeLedger();
   if(journalAfterStorage) storeHuntJournalFromSource(db);
   window.MapleAccountSync?.changed();
   queueCloudSync();
@@ -7912,11 +7956,18 @@ function renderHome(){
   const summaryEl=document.getElementById('home-summary');
   if(!summaryEl) return;
   if(maybeCreateMonthlyBackup()){
-    window.MapleAccountSync?.beforeSave();
-    preserveWeeklyDropsBeforeWrite(db);
-    db.updatedAt=Date.now();
-    localStorage.setItem(LS_KEY,JSON.stringify(db));
-    window.MapleAccountSync?.changed();
+    // 자동 보관본을 저장하지 못해도 홈 화면과 이동 버튼은 끝까지 그립니다. 저장하지 못했으면 수정 시각도 되돌립니다.
+    const previousUpdatedAt=db.updatedAt;
+    try{
+      window.MapleAccountSync?.beforeSave();
+      preserveWeeklyDropsBeforeWrite(db);
+      db.updatedAt=Date.now();
+      storeLedger();
+      window.MapleAccountSync?.changed();
+    }catch(error){
+      db.updatedAt=previousUpdatedAt;
+      console.error('자동 보관본을 저장하지 못했습니다.',error);
+    }
   }
   const today=todayStr();
   const week=currentWeekKey();
@@ -8004,8 +8055,12 @@ function renderHome(){
 
   const backups=normalizeBackupSnapshots(db.backupSnapshots || []);
   const backupEl=document.getElementById('home-backup');
-  const backupRows=backups.length ? '<div class="backup-list">'+backups.map(s=>'<div class="backup-row"><div><b>'+fmtMonthLabel(s.month+'-01')+' 자동 보관</b><span>'+esc(s.createdAt?new Date(s.createdAt).toLocaleString('ko-KR'):'저장 시각 없음')+'</span></div><button class="ghost" type="button" data-restore-backup="'+esc(s.id)+'">이 기록으로 복원</button></div>').join('')+'</div>' : '<div class="empty-state">이번 달 첫 저장 시 현재 기록을 자동 보관합니다. 자동 보관은 최근 3개월만 유지됩니다.</div>';
-  backupEl.innerHTML='<div class="backup-current">매월 첫 저장 시 자동 보관을 만들고, 필요할 때 이 화면에서 복원할 수 있습니다. 기기 이동이나 장기 보관에는 JSON 백업을 함께 사용하세요.</div>'+backupRows+'<div class="home-action-row"><button class="ghost" type="button" id="home-export-json">JSON 백업 내려받기</button><button class="ghost" type="button" data-open-page="character">클라우드 동기화 열기</button></div>';
+  const backupSkipped=backupSkippedFor(todayStr().slice(0,7)), storageParts=[];
+  if(trimmedBackupSnapshots) storageParts.push('오래된 자동 보관본 '+fmt(trimmedBackupSnapshots)+'개를 정리했습니다');
+  if(backupSkipped) storageParts.push('이번 달 자동 보관본을 만들지 못했습니다');
+  const storageNote=storageParts.length ? '<div class="backup-current backup-storage-note" role="status">브라우저 저장 공간이 부족해 '+storageParts.join('. ')+'. JSON 백업을 내려받아 두세요.</div>' : '';
+  const backupRows=backups.length ? '<div class="backup-list">'+backups.map(s=>'<div class="backup-row"><div><b>'+fmtMonthLabel(s.month+'-01')+' 자동 보관</b><span>'+esc(s.createdAt?new Date(s.createdAt).toLocaleString('ko-KR'):'저장 시각 없음')+'</span></div><button class="ghost" type="button" data-restore-backup="'+esc(s.id)+'">이 기록으로 복원</button></div>').join('')+'</div>' : backupSkipped ? '' : '<div class="empty-state">이번 달 첫 저장 시 현재 기록을 자동 보관합니다. 자동 보관은 최근 3개월만 유지됩니다.</div>';
+  backupEl.innerHTML='<div class="backup-current">매월 첫 저장 시 자동 보관을 만들고, 필요할 때 이 화면에서 복원할 수 있습니다. 기기 이동이나 장기 보관에는 JSON 백업을 함께 사용하세요.</div>'+storageNote+backupRows+'<div class="home-action-row"><button class="ghost" type="button" id="home-export-json">JSON 백업 내려받기</button><button class="ghost" type="button" data-open-page="character">클라우드 동기화 열기</button></div>';
   document.getElementById('home-export-json').onclick=downloadBackupFile;
   backupEl.querySelectorAll('[data-restore-backup]').forEach(button=>{ button.onclick=()=>restoreBackupSnapshot(button.dataset.restoreBackup); });
   document.querySelectorAll('[data-open-page]').forEach(button=>{ button.onclick=()=>openPage(button.dataset.openPage); });
@@ -9037,7 +9092,7 @@ function applyCloudSnapshot(snapshot,options={}){
   monthlyStatsPage=0;
   collapsedDailyRecordDates.clear();
   dailyRecordCollapseInitialized=false;
-  localStorage.setItem(LS_KEY,JSON.stringify(db));
+  storeLedger();
   initNexonApiControls();
   scheduleNexonAutoRefresh();
   renderAll();
@@ -9065,7 +9120,7 @@ async function uploadCloudSnapshot(silent=true){
   try{
     if(!silent){
       db.updatedAt=Date.now();
-      localStorage.setItem(LS_KEY,JSON.stringify(db));
+      storeLedger();
     }
     const payload=await encryptCloudSnapshot();
     if(sync!==cloudSync) return false;
@@ -10236,7 +10291,7 @@ function initNexonApiControls(){
     window.MapleAccountSync?.beforeSave();
     invalidateCharacterQueries();
     db.settings.nexonApiKey=key;
-    localStorage.setItem(LS_KEY,JSON.stringify(db));
+    storeLedger();
     window.MapleAccountSync?.changed();
     refresh();
     await initializeCloudSync();
@@ -10249,7 +10304,7 @@ function initNexonApiControls(){
       window.MapleAccountSync?.beforeSave();
       delete db.settings.nexonApiKey;
       resetCloudSync();
-      localStorage.setItem(LS_KEY,JSON.stringify(db));
+      storeLedger();
       window.MapleAccountSync?.changed();
       refresh();
       scheduleNexonAutoRefresh();

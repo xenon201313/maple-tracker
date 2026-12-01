@@ -111,11 +111,10 @@ async function main() {
     const beforeSale = await beforeStorage();
     await page.evaluate(() => {
       const original = Storage.prototype.setItem;
+      // 저장 공간이 가득 찬 상태는 비울 때까지 이어집니다. 자동 보관본을 모두 덜어 내도 장부가 들어가지 않는 경우입니다.
+      window.__restoreLedgerStorage = () => { Storage.prototype.setItem = original; };
       Storage.prototype.setItem = function (key, value) {
-        if (this === localStorage && key === LS_KEY) {
-          Storage.prototype.setItem = original;
-          throw new DOMException('Fixture full', 'QuotaExceededError');
-        }
+        if (this === localStorage && key === LS_KEY) throw new DOMException('Fixture full', 'QuotaExceededError');
         return original.call(this, key, value);
       };
     });
@@ -123,6 +122,7 @@ async function main() {
       page.waitForEvent('dialog', { predicate: dialog => dialog.type() === 'alert' }),
       settle.click()
     ]);
+    await page.evaluate(() => window.__restoreLedgerStorage());
     assert.match(failure.message(), /저장 공간/);
     assert.deepEqual(await balance(page), { available: 9, total: '8620', sales: 1, hunts: 3 },
       '저장 실패 직후 미정산 조각·금액 복원');
