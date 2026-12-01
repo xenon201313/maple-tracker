@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { build, share, korean, examplePlan } = require('./build-crystal-pages.cjs');
+const { build, share, korean, examplePlan, upcomingNotice } = require('./build-crystal-pages.cjs');
 const { initializePublicDemoAudit } = require('./helpers/public-demo-audit.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -36,7 +36,15 @@ async function run() {
   // 공식 표에서 확인하지 못한 가격입니다. 공식 가격이 확인되면 검증 자료와 함께 이 목록을 고칩니다.
   assert.deepEqual([...view.referenceOnly].sort(), ['xbal', 'xlimbo'], '참고값으로 표시하는 결정석');
   assert.deepEqual(view.bosses.filter(boss => boss.ref).map(boss => boss.id).sort(), ['xbal', 'xlimbo'], '계산 자료의 참고값 표시');
-  assert.ok(Array.isArray(view.raw.upcoming), '시행 예정 규칙 확인');
+  // 시행일이 정해진 규칙이 있으면 다시 만들 날짜를 알립니다. 장부의 시각을 과거로 고정해, 실제 있었던 변경일을 하루 단위로 짚는지 확인합니다.
+  const notice = upcomingNotice(view.raw.upcoming);
+  if (notice) console.warn(notice);
+  for (const [now, expected] of [['2026-09-30T12:00:00+09:00', '2026-10-01'], ['2026-10-20T12:00:00+09:00', '2026-10-22'], ['2026-10-22T12:00:00+09:00', '2026-10-23']]) {
+    const past = await build({ dump: true, now });
+    assert.equal(past.today, now.slice(0, 10), '고정한 장부 날짜');
+    assert.equal(past.upcoming[0]?.date, expected, now.slice(0, 10) + ' 기준 다음 변경일');
+    assert.match(upcomingNotice(past.upcoming), new RegExp('^알림: ' + expected + '부터'));
+  }
   assert.equal(view.example.sold, limit, '예시 조합은 한도를 채움');
   assert.ok(view.example.lostCount > 0 && view.example.items.at(-1).kind === 'd', '예시에서 값이 가장 낮은 일간 결정석이 한도 밖');
   assert.equal(view.example.sold + view.example.lostCount, examplePlan.reduce((sum, row) => sum + row[2], 0));
@@ -113,7 +121,7 @@ async function run() {
     await query.fill('세 렌');
     assert.equal(await table.locator('tbody tr:visible').count(), named(view.weekly, '세렌'), '보스 찾기 결과');
     // 이 페이지와 장부가 쓰는 표기(괄호)로 찾아도 같은 줄이 나옵니다.
-    for (const text of ['카링 (하드)', '카링(하드)', '카링 하드']) {
+    for (const text of ['카링 (하드)', '카링(하드)', '카링 하드', '카링·하드', '카링（하드）']) {
       await query.fill(text);
       assert.equal(await visibleRows(), 1, text + ' 찾기');
       assert.equal(await table.locator('tbody tr[data-boss="카링 하드"]').isVisible(), true, text);
@@ -135,10 +143,50 @@ async function run() {
     await query.fill('<img src=x onerror=alert(1)>');
     assert.equal(await visibleRows(), 0);
     assert.match(await status.innerText(), /찾는 보스가 없습니다/);
+    // 어느 표에도 없으면 구역은 접지 않습니다. 글자를 치는 도중에 화면 높이가 출렁이지 않습니다.
+    for (const id of ['weekly', 'monthly', 'daily']) assert.equal(await page.locator('#' + id).isVisible(), true, id + ' 구역 유지');
     await query.fill('');
     assert.equal(await visibleRows(), total);
     for (const id of ['weekly', 'monthly', 'daily', 'history']) assert.equal(await page.locator('#' + id).isVisible(), true, id + ' 다시 표시');
     assert.equal(await status.innerText(), '');
+    // 한글을 입력하는 도중의 낱자만으로는 찾지 않습니다.
+    await query.fill('ㅋ');
+    assert.equal(await visibleRows(), total, '낱자만 입력한 상태');
+    assert.equal(await status.innerText(), '');
+    // 찾기 결과 문구는 비어 있어도 그려 두고, 결과가 같으면 다시 쓰지 않습니다.
+    await query.fill('카링');
+    assert.equal(await status.evaluate(node => getComputedStyle(node).display !== 'none'), true);
+    const statusRewrites = await page.evaluate(() => new Promise(resolve => {
+      let count = 0;
+      const observer = new MutationObserver(list => { count += list.length; });
+      observer.observe(document.querySelector('[data-crystal-status]'), { childList: true, characterData: true, subtree: true });
+      const party = document.querySelector('#crystal-controls [name=party]');
+      party.value = '3';
+      party.dispatchEvent(new Event('change', { bubbles: true }));
+      setTimeout(() => { observer.disconnect(); resolve(count); }, 50);
+    }));
+    assert.equal(statusRewrites, 0, '같은 찾기 결과를 다시 쓰지 않음');
+    // 찾는 동안 접힌 표로 가는 바로가기를 누르면 찾기를 지우고 그 표를 엽니다.
+    assert.equal(await page.locator('#daily').isVisible(), false);
+    await page.locator('.crystal-jump a[href="#daily"]').click();
+    assert.equal(await query.inputValue(), '', '바로가기가 찾기를 지움');
+    assert.equal(await page.locator('#daily').isVisible(), true);
+    assert.equal(await visibleRows(), total);
+    await query.fill('');
+    await controls.locator('[name="party"]').selectOption('max');
+    assert.equal(await status.evaluate(node => node.textContent === '' && getComputedStyle(node).display !== 'none'), true, '빈 결과 문구도 그려 둠');
+    // 가장 좁은 화면에서도 세 표가 스크롤 영역 안에 들어옵니다. 파티 인원을 바꿔도 같습니다.
+    for (const width of [320, 344, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const size of ['max', '2']) {
+        await controls.locator('[name="party"]').selectOption(size);
+        const wide = await page.evaluate(() => [...document.querySelectorAll('table.crystal-table')].filter(node => node.scrollWidth > node.parentElement.clientWidth + 1).map(node => node.caption.textContent));
+        assert.deepEqual(wide, [], `${width}px 파티 ${size} 표 너비`);
+      }
+      assert.equal(await overflow(), false, width + 'px 가격표 가로 넘침');
+    }
+    await controls.locator('[name="party"]').selectOption('max');
+    await page.setViewportSize({ width: 360, height: 800 });
     assert.equal(await overflow(), false, '가격표 모바일 가로 넘침');
     for (const boss of view.weekly.filter(item => view.referenceOnly.has(item.id))) {
       assert.match(await table.locator(`tbody tr[data-boss="${boss.base} ${boss.diff}"] th`).innerText(), /참고값/, boss.name + ' 참고값 표시');
@@ -229,6 +277,20 @@ async function run() {
     assert.equal(await first.locator('.plan-value').innerText(), korean(share(seren.price, 3)));
     assert.deepEqual(await stats(), [`1 / ${limit}개`, `${korean(share(seren.price, 3))} 메소`, '없음', `여유 ${limit - 1}개`]);
 
+    // 결정석을 바꾸면 파티 선택지도 그 보스의 최대 인원에 맞춰 다시 채우고, 1개 값도 그 인원으로 계산합니다.
+    await form.locator('[data-plan-add]').click();
+    const swap = rows.nth(1), roomy = view.bosses.find(boss => boss.kind === 'w' && boss.partyMax === 6), narrow = bosses.get('hsu');
+    await swap.locator('[data-role=boss]').selectOption(roomy.id);
+    await swap.locator('[data-role=party]').selectOption('6');
+    assert.equal(await swap.locator('.plan-value').innerText(), korean(share(roomy.price, 6)));
+    await swap.locator('[data-role=boss]').selectOption(narrow.id);
+    assert.ok(narrow.partyMax < 6, '최대 인원이 더 적은 보스');
+    assert.equal(await swap.locator('[data-role=party] option').count(), narrow.partyMax, '보스를 바꾸면 파티 선택지 갱신');
+    assert.equal(await swap.locator('[data-role=party]').inputValue(), String(narrow.partyMax));
+    assert.equal(await swap.locator('.plan-value').innerText(), korean(share(narrow.price, narrow.partyMax)));
+    await swap.locator('[data-role=remove]').click();
+    assert.equal(await rows.count(), 1);
+
     // 한도를 넘는 개수는 한도까지만 팔고 나머지를 한도 밖으로 셉니다.
     await first.locator('[data-role=count]').fill(String(limit + 5));
     assert.equal(await first.locator('.plan-state').innerText(), `${limit}개만 판매`);
@@ -274,9 +336,29 @@ async function run() {
     assert.equal(await badCount.getAttribute('aria-invalid'), 'true', '12-');
     assert.match(await message.innerText(), /0부터 999까지의 정수/);
     assert.equal((await stats())[0], `60 / ${limit}개`, '읽지 못한 입력 줄 제외');
+    // 잘못된 줄이 남아 있는 동안 다른 줄을 고쳐도 같은 알림을 다시 쓰지 않습니다.
+    const messageRewrites = await page.evaluate(() => new Promise(resolve => {
+      let count = 0;
+      const observer = new MutationObserver(list => { count += list.length; });
+      observer.observe(document.querySelector('[data-plan-message]'), { childList: true, characterData: true, subtree: true });
+      const input = document.querySelector('#crystal-plan-form .plan-row [data-role=count]');
+      input.value = '59';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.value = '60';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      setTimeout(() => { observer.disconnect(); resolve(count); }, 50);
+    }));
+    assert.equal(messageRewrites, 0, '같은 알림을 다시 쓰지 않음');
+    assert.match(await message.innerText(), /0부터 999까지의 정수/);
+    assert.equal((await stats())[0], `60 / ${limit}개`);
     await rows.nth(1).locator('[data-role=remove]').click();
     assert.equal(await rows.count(), 1);
     assert.equal(await message.innerText(), '');
+    // 줄은 40개까지만 추가합니다.
+    for (let index = await rows.count(); index < 40; index++) await form.locator('[data-plan-add]').click();
+    assert.equal(await rows.count(), 40);
+    assert.equal(await form.locator('[data-plan-add]').isDisabled(), true, '40줄에서 추가 버튼 비활성');
     await form.locator('[data-plan-example]').click();
     assert.deepEqual(await stats(), staticStats, '예시로 되돌리기');
     assert.equal(await overflow(), false);

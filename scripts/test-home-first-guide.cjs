@@ -87,7 +87,7 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    // 3. 기록을 남기면 안내가 사라지고, 기록을 모두 지우면 다시 보입니다. 표시 전환은 장부를 바꾸지 않습니다.
+    // 3. 기록을 남기면 안내가 사라지고, 모두 지워도 자동 보관본이 남아 있으면 다시 보이지 않습니다. 표시 전환은 장부를 바꾸지 않습니다.
     await page.evaluate(() => {
       const date = todayStr();
       db.records = { [date]: { sessions: [{ id: 'first-guide-hunt', kind: 'hunt', runs: 1, meso: '100000000', erda: 0, erdaSettled: 0, erdaUnitPrice: '0', erdaFee: 3, charName: '', createdAt: Date.now(), updatedAt: Date.now() }] } };
@@ -99,10 +99,12 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     assert.equal(await section.isVisible(), false, '기록이 있으면 안내 숨김');
     assert.equal(await oldLinks.isVisible(), true, '쓰던 장부의 링크 묶음은 그대로');
     assert.equal(await page.locator('.home-overview').isVisible(), true);
+    const storedBefore = await page.evaluate(() => localStorage.getItem('mapleTracker.v2'));
     await page.evaluate(() => openPage('daily'));
     assert.equal(await page.title(), '재획 기록 | 나만의 메계부');
     await page.evaluate(() => openPage('home'));
     assert.equal(await snapshot(), baseline, '화면 전환이 장부를 바꾸지 않음');
+    assert.equal(await page.evaluate(() => localStorage.getItem('mapleTracker.v2')), storedBefore, '화면 전환이 저장된 장부를 바꾸지 않음');
 
     // 새로 열 때는 장부 스크립트를 기다리지 않고 처음부터 안내를 건너뜁니다.
     const second = await context.newPage();
@@ -133,6 +135,10 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     assert.equal(await page.evaluate(() => db.enhancements.events.length === 1 && !db.chars.length && !db.profits.length && !db.expenses.length && !Object.keys(db.records).length), true, '강화 내역만 있는 장부');
     assert.equal(await filled(), true, '강화 내역만 있는 장부는 쓰던 장부');
     assert.equal(await section.isVisible(), false);
+    // 저장하면서 생긴 자동 보관본을 빼고도, 강화 내역만으로 쓰던 장부로 판별합니다.
+    await page.evaluate(() => { db.backupSnapshots = []; document.dispatchEvent(new CustomEvent('workspace:render')); });
+    assert.equal(await page.evaluate(() => db.backupSnapshots.length), 0);
+    assert.equal(await filled(), true, '보관본 없이 강화 내역만 있는 장부');
     await page.evaluate(() => { db.enhancements = MapleEnhancements.normalize(); db.backupSnapshots = []; save(); renderAll(); });
     assert.equal(await filled(), false);
 
@@ -159,7 +165,8 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
         '강화 내역': { ...base(), enhancements: MapleEnhancements.merge({ events: [star] }) },
         '계획 자료': { ...base(), planner: MaplePlannerState.normalize({ trades: [trade] }) },
         '삭제 표식만 남은 계획 자료': { ...base(), planner: MaplePlannerState.normalize({ trades: [{ ...trade, deletedAt: now }] }) },
-        '자동 보관본만 남은 장부': { ...base(), backupSnapshots: [{ id: 'auto_first_guide', month: day.slice(0, 7), createdAt: new Date(now).toISOString(), data: { ...base(), records: hunt } }] }
+        // 보관본 안에도 다른 확인 대상이 없도록 빈 장부를 담습니다. 보관본이 있다는 사실만으로 판별해야 합니다.
+        '자동 보관본만 남은 장부': { ...base(), backupSnapshots: [{ id: 'auto_first_guide', month: day.slice(0, 7), createdAt: new Date(now).toISOString(), data: base() }] }
       };
       return Object.entries(shapes).map(([name, value]) => [name, value && JSON.stringify(value)]);
     });
@@ -185,6 +192,13 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
       assert.equal(await full.locator('#home-first-guide').isVisible(), !used, name + ': 첫 화면 안내');
       assert.equal(await full.locator('#home-public-guides').isVisible(), used, name + ': 기존 링크 묶음');
       assert.deepEqual(shapedErrors, [], name);
+      if (name === '강화 내역') {
+        // 홈을 거치지 않고 열면 자동 보관본이 아직 없습니다. 강화 내역만으로 쓰던 장부로 판별되는지 봅니다.
+        const direct = await shaped.newPage();
+        await direct.goto(origin + '/?page=expense');
+        assert.deepEqual(await direct.evaluate(() => [db.backupSnapshots.length, db.enhancements.events.length, document.documentElement.classList.contains('ledger-has-records')]), [0, 1, true], '보관본 없이 강화 내역만으로 판별');
+        await direct.close();
+      }
       await shaped.close();
     }
 

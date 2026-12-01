@@ -50,7 +50,7 @@ function serve() {
 }
 
 // 장부를 격리된 브라우저에서 열어 가격 함수의 결과만 읽습니다. 외부 요청과 저장은 하지 않습니다.
-async function readLedgerPrices() {
+async function readLedgerPrices(now) {
   const { chromium } = require('playwright');
   const server = await serve();
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -60,6 +60,8 @@ async function readLedgerPrices() {
     browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
     const context = await browser.newContext();
     await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    // 검증할 때는 장부가 보는 현재 시각을 고정해 과거 시점의 규칙으로 확인합니다.
+    if (now) await context.clock.setFixedTime(new Date(now));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -84,18 +86,22 @@ async function readLedgerPrices() {
       const monthly = BOSSES.filter(boss => boss[3] === 'm').map(row);
       const daily = DAILY_BOSSES.map(boss => ({ id: boss[0], name: boss[1], base: bossParts(boss[1]).base, diff: bossParts(boss[1]).diff, kind: 'd', partyMax: bossPartyMax(boss), current: Number(boss[2]) }));
       const amounts = new Set(weekly.concat(monthly, daily).map(boss => boss.current));
-      // 시행일이 정해진 규칙이 앞으로 8주 안에 가격이나 목록을 바꾸는지 미리 봅니다. 바뀌는 첫 주만 돌려줍니다.
+      // 시행일이 정해진 규칙이 앞으로 8주 안에 가격이나 목록을 바꾸는지 하루씩 미리 봅니다. 바뀌는 첫 날만 돌려줍니다.
+      // 장부의 잠금 규칙은 현재 시각도 보므로(예: 저녁에 열리는 보스), 그날의 끝(23:59:59 KST)을 현재 시각으로 놓고 계산합니다.
       const shift = (iso, days) => { const date = new Date(iso + 'T12:00:00'); date.setDate(date.getDate() + days); return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0'); };
+      const tracked = BOSSES.filter(boss => boss[3] === 'w' || boss[3] === 'm');
+      const stateOn = (day, weekKey, monthKey) => tracked.map(boss => bossCrystalPrice(boss, boss[3] === 'm' ? monthKey : weekKey) + '|' + (bossLockReason(null, boss, day) ? 'x' : ''));
+      const stateNow = stateOn(today, week, month);
+      const realNow = Date.now;
       const upcoming = [];
-      for (let step = 1; step <= 8 && !upcoming.length; step++) {
-        const date = shift(week, step * 7);
-        for (const boss of BOSSES) {
-          if (boss[3] !== 'w' && boss[3] !== 'm') continue;
-          const monthlyBoss = boss[3] === 'm';
-          const priceChanged = bossCrystalPrice(boss, monthlyBoss ? date.slice(0, 7) : date) !== bossCrystalPrice(boss, monthlyBoss ? month : week);
-          const listChanged = !bossLockReason(null, boss, date) !== !bossLockReason(null, boss, today);
-          if (priceChanged || listChanged) upcoming.push({ date, name: boss[1] });
+      try {
+        for (let step = 0; step <= 56 && !upcoming.length; step++) {
+          const day = shift(today, step);
+          Date.now = () => Date.parse(day + 'T23:59:59+09:00');
+          stateOn(day, mapleWeekStart(day), day.slice(0, 7)).forEach((value, index) => { if (value !== stateNow[index]) upcoming.push({ date: day, name: tracked[index][1] }); });
         }
+      } finally {
+        Date.now = realNow;
       }
       return {
         today, weekly, monthly, daily, upcoming,
@@ -285,9 +291,11 @@ function fill(html, name, content, file) {
 }
 
 const datePattern = /<time datetime="(\d{4}-\d{2}-\d{2})" data-crystal-date>[^<]*<\/time>/g;
+// 시행 예정인 변경이 있으면 다시 만들 날짜를 알려 주는 문구입니다. 없으면 빈 문자열입니다.
+const upcomingNotice = upcoming => upcoming.length ? `알림: ${upcoming[0].date}부터 가격이나 목록이 바뀌는 결정석이 있습니다 (${upcoming[0].name}${upcoming.length > 1 ? ` 외 ${upcoming.length - 1}종` : ''}). 그날 이후에 다시 만들어 주세요.` : '';
 
-async function build({ check = false, dump = false } = {}) {
-  const raw = await readLedgerPrices();
+async function build({ check = false, dump = false, now = '' } = {}) {
+  const raw = await readLedgerPrices(now);
   if (dump) return raw;
   const view = model(raw);
   const data = dataFile(view);
@@ -326,7 +334,7 @@ async function build({ check = false, dump = false } = {}) {
   return { stale, view };
 }
 
-module.exports = { build, files, korean, share, examplePlan };
+module.exports = { build, files, korean, share, examplePlan, upcomingNotice };
 
 if (require.main === module) {
   const check = process.argv.includes('--check'), dump = process.argv.includes('--dump');
@@ -338,7 +346,7 @@ if (require.main === module) {
       return;
     }
     console.log(check ? '결정석 가격 페이지가 장부·공식 자료와 일치합니다.' : (result.stale.length ? '다시 쓴 파일: ' + result.stale.join(', ') : '바뀐 내용이 없습니다.'));
-    const upcoming = result.view.raw.upcoming;
-    if (upcoming.length) console.warn(`알림: ${upcoming[0].date} 주부터 가격이나 목록이 바뀌는 결정석이 있습니다 (${upcoming[0].name}${upcoming.length > 1 ? ` 외 ${upcoming.length - 1}종` : ''}). 그 주가 시작되면 다시 만들어 주세요.`);
+    const notice = upcomingNotice(result.view.raw.upcoming);
+    if (notice) console.warn(notice);
   }).catch(error => { console.error(error); process.exitCode = 1; });
 }

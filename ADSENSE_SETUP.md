@@ -12,13 +12,13 @@
 - 홈의 탭 제목을 `나만의 메계부 | 메이플 재획·보스 수익 기록장`으로 바꿨습니다. 화면에 보이는 제목은 그대로입니다.
 - 화면의 설명 문구는 줄이고 표와 도구를 먼저 보이게 했습니다. 새 두 문서에는 광고 영역을 넣지 않았고 광고는 계속 비활성 상태입니다.
 
-가격은 HTML에 직접 적지 않습니다. `npm run build:crystal-pages`가 장부의 가격 함수에서 표와 `assets/crystal-price-data.js`를 다시 만들고, 가격이 바뀐 날짜와 대상은 `scripts/fixtures/`의 공식 공지 검증 자료와 대조합니다. 가격 규칙이 바뀌어 표가 낡으면 `npm run test:crystal-pages`가 실패하므로 그때 다시 실행합니다. 시행일을 미리 넣어 둔 규칙은 그 주가 시작돼야 표에 반영되므로, 생성기가 알려 주는 주에 다시 실행합니다. 공식 표에서 확인하지 못한 가격은 가격표와 판매 계획에 참고값으로 표시합니다. `npm run test:home-first`는 빈 장부와 쓰던 장부의 홈 전환, 장부 불변을 검사합니다.
+가격은 HTML에 직접 적지 않습니다. `npm run build:crystal-pages`가 장부의 가격 함수에서 표와 `assets/crystal-price-data.js`를 다시 만들고, 가격이 바뀐 날짜와 대상은 `scripts/fixtures/`의 공식 공지 검증 자료와 대조합니다. 가격 규칙이 바뀌어 표가 낡으면 `npm run test:crystal-pages`가 실패하므로 그때 다시 실행합니다. 시행일을 미리 넣어 둔 규칙은 그날이 돼야 표에 반영되므로, 생성기가 알려 주는 날짜 이후에 다시 실행합니다. 공식 표에서 확인하지 못한 가격은 가격표와 판매 계획에 참고값으로 표시합니다. `npm run test:home-first`는 빈 장부와 쓰던 장부의 홈 전환, 장부 불변을 검사합니다.
 
 ### 재심사 전에 운영자가 확인할 일
 
 1. AdSense → 사이트 → maple-trackers.com의 현재 상태와 사유, 마지막 검토 요청 날짜를 확인합니다.
 2. 배포한 뒤 Search Console의 URL 검사에서 `/`, `/guide/crystal-prices/`, `/guide/crystal-plan/`을 실제 URL 테스트로 확인하고 색인을 요청합니다.
-3. Cloudflare 보안 이벤트에서 `Mediapartners-Google` 요청이 차단됐는지 확인합니다. 11월 30일에도 일반 HTTP 요청은 HTML 전 페이지와 `sitemap.xml`에서 403을 받았고 `robots.txt`·`ads.txt`는 200이었습니다. 어떤 규칙이 막는지 확인하고, 검증된 Google 크롤러가 걸려 있다면 그 규칙에 한해 예외를 둡니다.
+3. Cloudflare 차단 여부는 12월 1일에 확인했고, 보안 규칙은 바꾸지 않습니다. `curl` 같은 일반 HTTP 요청이 HTML과 `sitemap.xml`에서 받는 403은 슈퍼 봇 파이트 모드의 ‘확실한 자동화 요청 차단’ 설정 때문이며, 검증된 봇은 허용하고 정적 파일(`robots.txt`·`ads.txt`)은 보호 대상이 아닙니다. 11월 24일~12월 1일 기록에서 `Mediapartners-Google` 1,459건과 `Googlebot` 627건이 모두 200이었고 검증된 봇이 차단된 요청은 없었습니다. 다시 확인할 때는 `cf sql query`로 `events.httpRequests`의 `userAgent`·`verifiedBotCategory`·`securityAction`을 집계합니다.
 4. 새 문서가 색인된 것을 확인한 다음 검토를 한 번 요청합니다.
 
 ## 2026년 11월 19일 공개 콘텐츠 개선

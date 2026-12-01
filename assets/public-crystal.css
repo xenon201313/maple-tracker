@@ -55,7 +55,6 @@
 #crystal-plan-form :is(button,select,input):disabled{opacity:.6;cursor:default}
 .plan-rules{display:grid;gap:6px;margin:0;padding-left:20px}
 .plan-rules li{max-width:none;margin:0}
-.crystal-scroll-hint{display:none;max-width:none;margin:0 0 4px;color:var(--sub);font-size:13px}
 /* 줄이 좁아지면 결정석 이름과 삭제를 윗줄에, 인원·개수·값을 아랫줄에 둡니다. 값과 판매 상태는 남은 폭을 모두 씁니다. */
 @media(max-width:900px){
   .plan-head{display:none}
@@ -79,7 +78,9 @@
   .plan-row{grid-template-columns:78px 60px minmax(0,1fr) auto}
   .plan-value{font-size:14px}
 }
-@media(max-width:340px){
-  .crystal-scroll-hint{display:block}
+/* 가장 좁은 화면에서도 가격표의 금액 끝자리가 잘리지 않게 칸 여백과 금액 글자를 한 단계 줄입니다. */
+@media(max-width:348px){
+  .crystal-table :is(th,td){padding-inline:4px}
+  .crystal-table td.amount,.crystal-table td.amount small{font-size:12px}
   .plan-value{font-size:13px}
 }
