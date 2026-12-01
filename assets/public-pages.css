@@ -2,10 +2,13 @@
 @font-face{font-family:'MaplestoryTitle';src:url('fonts/Maplestory-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 @font-face{font-family:'MaplestoryBody';src:url('fonts/Maplestory-Light.ttf') format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:'MapleSUIT';src:url('fonts/SUIT-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+/* 본문 글꼴(SUIT)을 받기 전 맑은 고딕의 한글 폭을 SUIT에 맞춥니다(측정 0.8635배). 글꼴이 바뀌어도 줄바꿈이 그대로입니다. assets/clean-ui.css 0-1 참고. */
+@font-face{font-family:'MapleSUIT Fallback';src:local('Malgun Gothic'),local('MalgunGothic');font-weight:100 500;size-adjust:86.35%;unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7AF,U+D7B0-D7FF}
+@font-face{font-family:'MapleSUIT Fallback';src:local('Malgun Gothic Bold'),local('MalgunGothicBold');font-weight:600 900;size-adjust:86.35%;unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7AF,U+D7B0-D7FF}
 :root{color-scheme:light;--bg:#F4F4F8;--panel:#FFFFFF;--panel-soft:#EEEEF5;--line:#D9DAE4;--text:#292A3B;--sub:#626476;--gold:#A54B16;--blue:#3854A1;--green:#16725A;--field:#FFFFFF}
 *{box-sizing:border-box}
 html{min-height:100%;background:var(--bg);scroll-padding-top:20px}
-body{--font-body:'MapleSUIT','Nanum Gothic','Malgun Gothic','Apple SD Gothic Neo',sans-serif;position:relative;isolation:isolate;min-height:100dvh;margin:0;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.8;background:var(--bg);word-break:keep-all;overflow-wrap:anywhere}
+body{--font-body:'MapleSUIT','MapleSUIT Fallback','Nanum Gothic','Malgun Gothic','Apple SD Gothic Neo',sans-serif;position:relative;isolation:isolate;min-height:100dvh;margin:0;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.8;background:var(--bg);word-break:keep-all;overflow-wrap:anywhere}
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#f4f4f8f7,#f4f4f8f7),url('maple-mushroom-meso-bg.webp') center/cover no-repeat}
 a{color:var(--blue);text-underline-offset:4px}a:hover{color:var(--text)}
 :where(a,button,summary,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--gold);outline-offset:4px}

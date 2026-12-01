@@ -6,6 +6,15 @@
    덜 그린 화면이 채워지며 밀리는 것을 막습니다. index.html 머리말 스크립트가 html[data-initial-page]를 달고 openPage가 지웁니다. */
 html[data-initial-page] .page.active{visibility:hidden}
 
+/* ── 0-1. 웹 글꼴을 받기 전 글자 폭 ─────────────────────── */
+/* 본문 글꼴(SUIT)을 받기 전에는 맑은 고딕으로 그립니다. 한글은 맑은 고딕이 SUIT보다 약 1.16배 넓어(측정 0.8635배),
+   글꼴이 바뀌는 순간 줄바꿈이 달라져 화면이 밀렸습니다. 대체 글꼴의 한글만 SUIT 폭에 맞춰 줄여, 바뀌어도 줄이 그대로이게 합니다.
+   SUIT를 받은 뒤의 모양은 그대로입니다. 맑은 고딕이 없는 기기(Mac·Android)에서는 이 대체 글꼴을 건너뛰어 지금과 같습니다.
+   숫자·영문은 두 글꼴의 폭이 거의 같아(약 1.0배) 맞추지 않습니다. 같은 규칙이 public-pages.css에도 있습니다. */
+@font-face{font-family:'MapleSUIT Fallback';src:local('Malgun Gothic'),local('MalgunGothic');font-weight:100 500;size-adjust:86.35%;unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7AF,U+D7B0-D7FF}
+@font-face{font-family:'MapleSUIT Fallback';src:local('Malgun Gothic Bold'),local('MalgunGothicBold');font-weight:600 900;size-adjust:86.35%;unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7AF,U+D7B0-D7FF}
+:root{--font-body:MapleSUIT,'MapleSUIT Fallback','Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+
 /* ── 1. 화면마다 반복되는 줄 ───────────────────────────── */
 /* 화면 맨 위 안내는 상자 없이 한 줄 글로 둡니다. 계산 기준 링크는 문장 옆(좁은 화면은 아래)에 둡니다. */
 .maple-official-theme .page-context-note,

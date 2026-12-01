@@ -189,6 +189,15 @@ const sections = ['monthly', 'forecast', 'prices', 'records', 'backup', 'tools',
       const usesWebFont = await notePage.evaluate(() => [...document.fonts].some(font => font.family.replace(/"/g, '') === 'MapleSUIT' && font.status === 'loaded'));
       assert.equal(usesWebFont, !blockFont, 'context-note check runs ' + (blockFont ? 'without' : 'with') + ' the web font');
       const lines = {};
+      // 본문 글꼴을 받기 전 대체 글꼴의 한글 폭이 SUIT와 같아야, 글꼴이 바뀌는 순간 줄바꿈이 달라지지 않습니다.
+      const sampleWidth = await notePage.evaluate(() => {
+        const sample = document.createElement('span');
+        sample.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;font-weight:400;font-family:var(--font-body)';
+        sample.textContent = '결정석 판매와 재획 기록을 한곳에서 정리하고 이번 주 합계를 확인합니다';
+        document.body.append(sample);
+        const width = sample.getBoundingClientRect().width; sample.remove();
+        return { width, windows: /^Win/.test(navigator.platform) };
+      });
       for (const width of [390, 768, 1024, 1100, 1440]) {
         await notePage.setViewportSize({ width, height:900 });
         for (const name of ['character', 'daily', 'boss', 'monthlyboss', 'stats']) {
@@ -201,7 +210,7 @@ const sections = ['monthly', 'forecast', 'prices', 'records', 'backup', 'tools',
         }
       }
       await noteContext.close();
-      return lines;
+      return { lines, sampleWidth };
     };
     // 주소로 바로 연 화면은 첫 그리기부터 그 화면이고, 맨 위 안내·탭·아이콘은 처음부터 HTML에 있어 나중에 끼워 넣지 않습니다(화면이 밀리지 않음).
     const staticHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -241,7 +250,13 @@ const sections = ['monthly', 'forecast', 'prices', 'records', 'backup', 'tools',
       }
       await deepContext.close();
     }
-    const linesWithFont = await noteLinkLines(false), linesBeforeFont = await noteLinkLines(true);
+    const withFont = await noteLinkLines(false), beforeFont = await noteLinkLines(true);
+    const linesWithFont = withFont.lines, linesBeforeFont = beforeFont.lines;
+    // 맑은 고딕이 있는 Windows에서는 대체 글꼴의 한글 폭이 SUIT와 3% 안으로 같아야 합니다(글꼴이 바뀌어도 줄바꿈 유지).
+    if (withFont.sampleWidth.windows) {
+      const ratio = beforeFont.sampleWidth.width / withFont.sampleWidth.width;
+      assert(Math.abs(ratio - 1) < 0.03, 'Korean text keeps its width before the web font loads (ratio ' + ratio.toFixed(3) + ')');
+    }
     assert(!Object.values(linesWithFont).includes('other'), 'context-note link sits beside or below the sentence: ' + JSON.stringify(linesWithFont));
     assert.deepEqual(linesBeforeFont, linesWithFont, 'context-note link stays on the same line before and after the web font loads');
     assert.deepEqual(errors, [], 'no browser runtime errors');
