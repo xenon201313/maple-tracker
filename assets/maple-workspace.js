@@ -7,7 +7,7 @@
     daily:{context:'재획 회차와 메소·조각 수입',note:'획득한 조각과 판매한 조각은 구분합니다. 같은 판매 수익을 재획과 정산에 두 번 더하지 마세요.',href:'guide/hunt-income/',link:'조각 수익 계산 사례'},
     boss:{context:'주간 처치·결정석·드랍 정산',note:'결정석은 난이도와 파티 인원으로 계산합니다. 드랍 가격·수수료·분배는 확인한 조건을 직접 입력하세요.',href:'guide/boss-settlement/',link:'분배·주차 계산 기준'},
     monthlyboss:{context:'매월 1일 시작하는 보스 장부',note:'월간 보스 수익은 주간 합계와 구분합니다. 선택한 월의 완료 기록과 분배 조건을 확인하세요.',href:'guide/boss-settlement/',link:'기간별 합산 기준'},
-    dailyboss:{context:'처치 완료와 결정석 판매를 따로 기록',note:'보스를 잡아도 판매 수입은 자동으로 늘지 않습니다. 실제로 판 결정석에만 판매 체크를 해 주세요.',href:'guide/boss-settlement/',link:'기록과 계산 사례'},
+    dailyboss:{context:'처치 완료와 결정석 판매를 따로 기록'},
     profit:{context:'구입 비용과 판매 후 실수령 비교'},
     expense:{context:'구매 비용·확정한 강화 지출'},
     stats:{context:'저장한 기록으로 확인하는 결산',note:'손익 계산기의 미판매 결과물과 미확정 강화 환산액은 합계에서 제외합니다. 보스 드랍은 직접 입력한 정산 가격을 반영하며, 계획 예산은 별도로 관리합니다.',href:'guide/record-principles/',link:'합계에 포함되는 기록'},
@@ -53,12 +53,13 @@
   const title=document.getElementById('desk-title');if(title)title.textContent='오늘의 메소 기록장';
   const heroCopy=home?.querySelector('.desk-hero-copy>p:last-child');if(heroCopy)heroCopy.textContent='재획·보스 수입과 쓴 메소를 기록하세요.';
   const overview=home?.querySelector('.home-head h2');if(overview)overview.textContent='기록한 수익';
-  const account=home?.querySelector('.home-account-panel'),primary=home?.querySelector('.home-primary-grid');
-  if(account&&primary){
+  // 좁은 화면에서는 기록 확인을 먼저 읽고 계정 안내를 그 뒤에 둡니다. 넓은 화면에서는 계정이 오른쪽 열의 맨 위입니다.
+  const account=home?.querySelector('.home-account-panel'),record=home?.querySelector('.home-launchpad>.desk-record-card');
+  if(account&&record){
     const origin=document.createComment('계정 패널의 PC 위치');account.before(origin);
     const narrow=matchMedia('(max-width:700px)');
     const placeAccount=()=>{
-      if(narrow.matches){if(primary.nextElementSibling!==account)primary.after(account);}
+      if(narrow.matches){if(record.nextElementSibling!==account)record.after(account);}
       else if(origin.nextSibling!==account)origin.after(account);
     };
     narrow.addEventListener('change',placeAccount);document.addEventListener('workspace:page',placeAccount);placeAccount();
@@ -68,15 +69,13 @@
   const intro=masthead?.querySelector('.desk-hero-copy');
   const publicGuides=home?.querySelector('#home-public-guides');
   if(shortcuts&&intro){
-    const compact=matchMedia('(max-width:1100px), (max-height:960px)');
+    // 빠른 기록은 화면 크기와 관계없이 머리말 문구 바로 아래에 둡니다. 그 아래로 계산 예시·수익 요약·캐릭터가 이어집니다.
     const placeShortcuts=()=>{
-      const anchor=compact.matches?intro:masthead;
       const active=document.activeElement;
-      if(anchor.nextElementSibling!==shortcuts)anchor.after(shortcuts);
+      if(intro.nextElementSibling!==shortcuts)intro.after(shortcuts);
       if(publicGuides && shortcuts.nextElementSibling!==publicGuides)shortcuts.after(publicGuides);
       if(active!==document.activeElement && (shortcuts.contains(active)||publicGuides?.contains(active)))active.focus({preventScroll:true});
     };
-    compact.addEventListener('change',placeShortcuts);
     document.addEventListener('workspace:page',event=>{if(event.detail?.page==='home')placeShortcuts();});
     placeShortcuts();
   }

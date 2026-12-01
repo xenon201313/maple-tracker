@@ -3,8 +3,8 @@
 <head>
 <meta name="referrer" content="no-referrer">
 <script src="assets/theme-mode.js?v=20261114-1"></script>
-<script src="assets/patch-notes-data.js?v=20261201-1"></script>
-<script src="assets/patch-notes.js?v=20261031-1"></script>
+<script src="assets/patch-notes-data.js?v=20261201-3"></script>
+<script src="assets/patch-notes.js?v=20261201-2"></script>
 <link rel="preload" as="script" href="assets/equipment-icons.js?v=20261122-1">
 <script src="assets/enhancement-ledger.js?v=20261122-2"></script>
 <script src="assets/planner-state.js?v=20261028-1"></script>
@@ -1025,13 +1025,14 @@
 <link rel="stylesheet" href="assets/soul-ability-expenses.css?v=20260918-2">
 <link rel="stylesheet" href="assets/maple-workspace.css?v=20261105-1">
 <link rel="stylesheet" href="assets/maple-official-theme.css?v=20261122-1">
-<link rel="stylesheet" href="assets/home-characters.css?v=20261119-1">
+<link rel="stylesheet" href="assets/home-characters.css?v=20261201-1">
 <link rel="stylesheet" href="assets/disclosure-motion.css?v=20261111-1">
-<link rel="stylesheet" href="assets/theme-mode.css?v=20261125-contrast">
+<link rel="stylesheet" href="assets/theme-mode.css?v=20261201-1">
 <link rel="stylesheet" href="assets/public-boss-demo.css?v=20261124-1">
 <link rel="stylesheet" href="assets/boss-settlement-entry.css?v=20261124-1">
 <link rel="stylesheet" href="assets/service-notice.css?v=20261119-1">
-<link rel="stylesheet" href="assets/home-first-guide.css?v=20261201-1">
+<link rel="stylesheet" href="assets/home-first-guide.css?v=20261201-3">
+<link rel="stylesheet" href="assets/clean-ui.css?v=20261201-3">
 </head>
 <body class="maple-workspace maple-official-theme">
 <a class="skip-link" href="#workspace-main">본문으로 이동</a>
@@ -1086,17 +1087,30 @@
 <div class="page active" id="page-home">
   <div class="home-launchpad">
     <div class="home-launchpad-main">
+    <script>window.MaplePatchNotesStart&&MaplePatchNotesStart()</script>
     <section class="home-desk-masthead" aria-labelledby="desk-title">
       <div class="desk-hero-copy"><p id="desk-date">오늘의 기록장</p><h2 id="desk-title">오늘의 메소, 차곡차곡.</h2><p>재획과 보스 수입부터 판매·강화 지출까지.<br>내 모험의 수익을 한 장의 장부로 정리해요.</p></div>
       <div class="desk-hero-art" aria-hidden="true"></div>
-      <nav class="home-public-guides" id="home-public-guides" aria-labelledby="home-public-title">
-        <h3 id="home-public-title">로그인 없이 계산해 보기</h3>
-        <div class="public-guide-links">
-          <a href="guide/hunt-income/#compare-hunts"><strong>사냥터 수익 비교</strong><span>20분과 40분 기록을 한 시간 기준으로</span></a>
-          <a href="guide/boss-settlement/#try-settlement"><strong>보스 드랍 분배</strong><span>10억에 판 아이템, 파티원에게 보낼 금액</span></a>
-          <a href="guide/profit-expense/#try-calculator"><strong>판매 손익 계산</strong><span>3억에 사서 3억 5천만에 팔면 남는 메소</span></a>
+      <nav class="home-public-guides home-first-guide" id="home-public-guides" aria-labelledby="home-public-title">
+        <div class="first-guide-head"><h3 id="home-public-title">로그인 없이 계산해 보기</h3><span class="muted">가상 예시</span></div>
+        <div class="first-guide-examples">
+          <a href="guide/hunt-income/#compare-hunts"><span>사냥터 A 20분+40분, B 60분</span><b>시간당 7,000만 · 7,200만 메소</b><small>사냥터 수익 비교</small></a>
+          <a href="guide/boss-settlement/#try-settlement"><span>10억에 판 드랍을 2인이 나누면</span><b>파티원에게 497,435,800 메소</b><small>보스 드랍 분배</small></a>
+          <a href="guide/profit-expense/#try-calculator"><span>3억에 사서 3억 5,000만에 팔면</span><b>+39,500,000 메소</b><small>판매 손익 계산</small></a>
         </div>
+        <div class="first-guide-links"><a href="guide/crystal-prices/">결정석 가격표</a><a href="guide/crystal-plan/">주간 판매 계획</a><a href="guide/">사용 가이드</a></div>
       </nav>
+      <!-- 수익 요약은 빠른 기록 바로 아래에 둡니다. 캐릭터는 assets/home-characters.js가 그 아래에 넣습니다. -->
+      <div class="card home-overview">
+          <div class="home-head">
+            <div>
+              <h2>수익 요약</h2>
+              <p id="home-period-label">이번 주와 이번 달의 수익 흐름을 정리하고 있습니다.</p>
+            </div>
+            <button class="ghost" id="home-open-stats" type="button">전체 통계</button>
+          </div>
+          <div class="home-summary-grid" id="home-summary"></div>
+        </div>
       <div class="desk-reset"><span><img src="assets/crystal-weekly.png" alt=""> 이번 주 <b id="desk-week"></b></span><span>주간 목요일 / 월간 1일 초기화</span></div>
     </section>
 <div class="workspace-quick-actions" aria-label="빠른 기록">
@@ -1136,27 +1150,6 @@
       <div id="account-server-history"></div>
     </details>
   </section>
-  </div>
-  <section class="card home-first-guide" id="home-first-guide" aria-labelledby="home-first-title">
-    <div class="home-section-head"><div><h2 id="home-first-title">처음이라면 계산부터 해 보세요</h2></div><span class="muted">가상 예시 · 기록을 남기면 사라집니다</span></div>
-    <div class="first-guide-examples">
-      <a href="guide/hunt-income/#compare-hunts"><span>사냥터 A 20분+40분, B 60분</span><b>시간당 7,000만 · 7,200만 메소</b><small>사냥터 수익 비교</small></a>
-      <a href="guide/boss-settlement/#try-settlement"><span>10억에 판 드랍을 2인이 나누면</span><b>파티원에게 497,435,800 메소</b><small>보스 드랍 분배</small></a>
-      <a href="guide/profit-expense/#try-calculator"><span>3억에 사서 3억 5,000만에 팔면</span><b>+39,500,000 메소</b><small>판매 손익 계산</small></a>
-    </div>
-    <nav class="first-guide-links" aria-label="참고 자료"><a href="guide/crystal-prices/">결정석 가격표</a><a href="guide/crystal-plan/">주간 판매 계획</a><a href="guide/">사용 가이드</a></nav>
-  </section>
-  <div class="home-primary-grid">
-<div class="card home-overview">
-    <div class="home-head">
-      <div>
-        <h2>수익 요약</h2>
-        <p id="home-period-label">이번 주와 이번 달의 수익 흐름을 정리하고 있습니다.</p>
-      </div>
-      <button class="ghost" id="home-open-stats" type="button">전체 통계</button>
-    </div>
-    <div class="home-summary-grid" id="home-summary"></div>
-  </div>
 <section class="card desk-record-card" aria-labelledby="desk-record-title">
     <div class="home-section-head"><h2 id="desk-record-title">내 기록 확인</h2><span class="muted">현재 장부에 저장한 내역 기준</span></div>
     <div id="desk-record-status"></div>
@@ -1489,7 +1482,7 @@
       <p class="muted">닉네임을 입력하면 코디·월드·직업·레벨·전투력과 최근 7일 경험치를 불러옵니다. 별도 로그인이나 개인 API 키 없이 조회할 수 있습니다. 보스 처치와 재획 수익은 직접 기록하세요.</p>
     </div>
     <div class="muted" style="margin-top:8px;">주간/월간/일간 보스 메뉴에서 캐릭터의 '보스 펼치기'를 누르면 체크 목록이 열립니다.</div>
-    <div class="muted" style="margin-top:8px;">챌린저스 시즌 4 육성과 9월 리프는 종료되었습니다. ‘과거 챌린저스 기록’은 이전 장부를 정리할 때만 선택하세요. 10월 22일~11월 5일 오전 10시에는 별도의 일반 월드 리프가 진행됩니다. 이동한 캐릭터는 기존 기록을 지우거나 중복 등록하지 말고 정보를 새로고침해 주세요. <a href="https://maplestory.nexon.com/News/Event/1401" target="_blank" rel="noopener noreferrer">현재 월드 리프 안내</a></div>
+    <div class="muted" style="margin-top:8px;">‘과거 챌린저스 기록’은 이전 장부를 정리할 때만 선택하세요. 월드를 옮긴 캐릭터는 삭제하거나 다시 등록하지 말고 ‘정보 갱신’을 눌러 주세요.</div>
   </div>
 
   <div class="card">
@@ -1559,7 +1552,7 @@
         <label for="in-meso"><img class="icon-sm" id="i-meso1" alt="">획득 메소</label>
         <input type="text" id="in-meso" placeholder="예: 150,000,000" style="width:100%;" inputmode="numeric" autocomplete="off">
         <div class="hint" id="meso-hint"></div>
-        <p class="muted">실제로 주운 메소를 입력하세요. 11월 19일부터 캐릭터가 몬스터보다 6레벨 이상 높으면 획득량이 더 줄어듭니다. 입력한 금액은 그대로 기록됩니다.</p>
+        <p class="muted">실제로 주운 메소를 그대로 입력하세요.</p>
       </div>
       <div style="flex:1; min-width:180px;">
         <label for="in-extra"><img class="icon-sm" id="i-extra1" alt="">추가 부수입</label>
@@ -1585,12 +1578,12 @@
       <p class="muted">구매에 쓴 메소는 이번 회차 수익에서 차감하고, 구매한 조각은 정산할 때까지 보관합니다.</p>
     </details>
     <button id="btn-save">기록 저장</button>
-    <div class="muted" style="margin-top:8px;">같은 날짜에도 재획 회차를 계속 추가할 수 있습니다. 하루 합계와 회차별 수익을 함께 확인할 수 있습니다.</div>
+    <div class="muted" style="margin-top:8px;">같은 날짜에 회차를 여러 번 추가할 수 있습니다.</div>
   </div>
 
   <div class="card calc-card">
     <h2>💠 솔 에르다 조각 정산</h2>
-    <p class="muted">모아 둔 사냥 조각과 구매한 조각을 함께 판매합니다. 판매 단가를 입력하면 수수료를 뺀 금액이 판매일 수입에 기록됩니다.</p>
+    <p class="muted">판매 단가를 입력하면 수수료를 뺀 금액이 판매일 수입에 기록됩니다.</p>
     <div class="calc-controls">
       <div>
         <label for="in-erda-price"><img class="icon-sm" id="i-orb-calc" alt="">조각 1개 판매 단가 (메소)</label>
@@ -1669,23 +1662,18 @@
     </div>
     <div class="period-note" id="weeklyboss-period-note">주간 결정석</div>
     <div class="period-history-nav" id="weeklyboss-period-nav" aria-label="주간 보스 기록 주차 선택"></div>
+    <div class="totalbar" id="boss-total"></div>
     <div class="crystal-sale-guidance" id="weekly-crystal-sale-guidance" hidden><strong>9/17 점검 전에 판매한 결정석이 있나요?</strong><br>9/17 00:00~03:00에 판매했다면 보스 체크 후 해당 카드의 ‘결정석 판매 시점’을 ‘점검 전 · 기존 가격’으로 바꾸세요. 03:00~10:00 점검 후 판매분은 ‘점검 후 · 새 가격’을 선택합니다. <b>실제 판매 시점과 받은 금액</b>에 맞춰 선택하며, 같은 캐릭터도 보스별로 다르게 선택할 수 있습니다.<br>판매 시점을 지정하지 않은 기록은 기본 새 가격입니다. API로도 판매 시각을 자동 확인할 수 없으므로 점검 전 판매분만 직접 변경해 주세요. 선택은 가격이 바뀐 보스의 완료 카드에 표시되며, 이 주차에만 저장됩니다. <b>9월 24일 00:00(한국 시간)에 선택란과 안내가 자동으로 사라지며, 저장한 판매 금액은 유지됩니다.</b></div>
     <div class="crystal-sale-guidance" id="october-crystal-sale-guidance" hidden><strong>10/22 점검 전에 카링·유피테르 결정석을 판매했나요?</strong><br>10/22 00:00~04:00에 익스트림 카링 또는 하드 유피테르 결정석을 판매했다면, 해당 보스 체크 후 ‘결정석 판매 시점’을 ‘점검 전 · 기존 가격’으로 선택하세요. 점검 후 판매분은 기본 새 가격을 사용합니다. API는 실제 판매 시각을 제공하지 않으므로 받은 금액에 맞춰 직접 선택합니다.<br><b>10월 29일 00:00(한국 시간)에 선택란과 안내가 사라지며, 선택한 가격과 과거 기록은 유지됩니다.</b></div>
     <div class="weekly-drop-recovery" id="weekly-drop-recovery" hidden></div>
-    <details class="period-help"><summary>기록과 초기화 기준</summary><div class="period-sub">캐릭터별 주간 보스 결정석과 드랍 아이템 수익을 선택한 주차 기준으로 확인합니다. 새 주차에는 완료 체크와 드랍 입력만 새로 시작하며, 과거 기록과 난이도·파티 인원 설정은 유지됩니다. 넥슨 로그인 또는 개인 API 키로 연결한 캐릭터는 메이플 스케줄러 완료 상태가 자동 반영됩니다.</div></details>
-  </div>
-
-  <div id="charlist"></div>
-
-  <div class="card">
-    <h2><img class="crystal-icon" src="assets/crystal-weekly.png" alt="">주간 결정석 합계</h2>
-    <div class="totalbar" id="boss-total"></div>
-    <div class="muted" style="margin-top:10px;">
+    <details class="period-help"><summary>기록·합계 기준</summary><div class="period-sub">캐릭터별 주간 보스 결정석과 드랍 아이템 수익을 선택한 주차 기준으로 확인합니다. 새 주차에는 완료 체크와 드랍 입력만 새로 시작하며, 과거 기록과 난이도·파티 인원 설정은 유지됩니다. 넥슨 로그인 또는 개인 API 키로 연결한 캐릭터는 메이플 스케줄러 완료 상태가 자동 반영됩니다.</div><div class="period-sub">
       <span id="weekly-boss-limit-note">메계부에서 캐릭터마다 주간 보스 12종을 선택할 수 있습니다.</span><br>
       ※ 파티 인원수로 나눈 값 = 실제 내가 받는 결정석 몫 (메소 가격 ÷ 인원수)<br>
       ※ 결정석 가격: 선택한 기록 기간 기준 · <span id="weekly-crystal-sale-period-note">9월 17일 주차의 판매 시점 선택은 9월 24일 00:00(한국 시간)까지 · </span>10월 1일 검은 마법사부터 <a href="https://maplestory.nexon.com/news/update/813" target="_blank" rel="noopener noreferrer">본서버 1.2.419</a> 가격 반영 · 이전 기록은 기존 가격 유지 · 보스 일러스트: 넥슨/나무위키
-    </div>
+    </div></details>
   </div>
+
+  <div id="charlist"></div>
 </div>
 
 <!-- ══════════ 월간 결정석 ══════════ -->
@@ -1696,18 +1684,13 @@
       <button type="button" class="boss-settlement-launch" data-open-boss-settlement aria-haspopup="dialog" aria-controls="boss-settlement-dialog"><svg class="ui-icon" aria-hidden="true"><use href="assets/ui-icons.svg#receipt"></use></svg>보스 드랍 정산</button>
     </div>
     <div class="period-note" id="monthlyboss-period-note">월간 결정석</div>
-    <details class="period-help"><summary>기록과 초기화 기준</summary><div class="period-sub">검은 마법사 월간 결정석과 드랍 아이템 수익을 현재 월 기준으로 기록합니다. 완료 체크와 드랍은 새 기록 기간에 맞춰 초기화되며, 난이도와 파티 인원은 마지막 설정을 유지합니다.</div></details>
+    <div class="totalbar" id="monthlyboss-total"></div>
+    <details class="period-help"><summary>기록·합계 기준</summary><div class="period-sub">검은 마법사 월간 결정석과 드랍 아이템 수익을 현재 월 기준으로 기록합니다. 완료 체크와 드랍은 새 기록 기간에 맞춰 초기화되며, 난이도와 파티 인원은 마지막 설정을 유지합니다.</div><div class="period-sub">
+      11월 19일 주차부터 검은 마법사 결정석은 메계부에 기록한 처치 주차의 판매 한도에 함께 표시합니다. 10월 기록부터 변경된 결정석 가격을 적용합니다.
+    </div></details>
   </div>
 
   <div id="monthlyboss-list"></div>
-
-  <div class="card">
-    <h2><img class="crystal-icon" src="assets/crystal-monthly.png" alt="">월간 결정석 합계</h2>
-    <div class="totalbar" id="monthlyboss-total"></div>
-    <div class="muted" style="margin-top:10px;">
-      11월 19일 주차부터 검은 마법사 결정석은 메계부에 기록한 처치 주차의 판매 한도에 함께 표시합니다. 10월 기록부터 변경된 결정석 가격을 적용합니다.
-    </div>
-  </div>
 </div>
 
 <!-- ══════════ 일간 결정석 ══════════ -->
@@ -1723,14 +1706,11 @@
         <input type="text" id="dailyboss-date" placeholder="예: 2026-07-06" inputmode="numeric" autocomplete="off">
       </div>
     </div>
+    <div class="totalbar" id="dailyboss-total"></div>
     <p class="daily-sale-guide">처치가 끝나도 결정석을 팔지 않았다면 수익은 0입니다. <b>판매한 결정석만 ‘결정석 판매’를 체크하세요.</b></p>
     <details class="period-help"><summary>기록과 초기화 기준</summary><div class="muted daily-boss-note">처치 완료와 결정석 판매를 따로 기록합니다. API는 처치만 반영하며, 결정석 판매를 직접 체크한 항목만 수익으로 합산합니다. 이전 버전의 결정석 기록은 유지됩니다. 실제 판매와 다르면 판매 체크만 수정하세요. 날짜가 바뀌어도 과거 기록은 보관합니다.</div></details>
   </div>
   <div id="dailyboss-list"></div>
-  <div class="card">
-    <h2><img class="crystal-icon" src="assets/crystal-daily.png" alt="">일간 결정석 합계</h2>
-    <div class="totalbar" id="dailyboss-total"></div>
-  </div>
 </div>
 
 <!-- ══════════ 손익 계산기 ══════════ -->
@@ -4320,6 +4300,9 @@ function refreshCrystalSaleTimingUi(){
   });
   const octoberNote=document.getElementById('october-crystal-sale-guidance');
   if(octoberNote && !MapleOctoberBossRules.saleTimingUiActive(MapleOctoberBossRules.effectiveDate)) octoberNote.hidden=true;
+  // 판매 시점 선택 기한이 남아 있는 동안에는 접어 둔 기준 설명을 펼쳐 그 기한이 바로 보이게 합니다.
+  const periodNote=document.getElementById('weekly-crystal-sale-period-note');
+  if(periodNote && !periodNote.hidden){ const fold=periodNote.closest('details'); if(fold) fold.open=true; }
 }
 window.addEventListener('pageshow',refreshCrystalSaleTimingUi);
 window.addEventListener('focus',refreshCrystalSaleTimingUi);
@@ -10510,8 +10493,29 @@ function weeklyWorldLimitHtml(t){
     if(world.unspecified) return '<span class="world-crystal-unknown">'+esc(world.label)+' '+world.crystals+'개 (월드 확인 필요)</span>';
     return '<span class="'+(world.overLimit?'warn world-crystal-over':'world-crystal-count')+'">'+esc(world.label)+' '+world.crystals+' / '+CRYSTAL_LIMIT+'개'+(world.overLimit?' · 판매 한도 초과':'')+'</span>';
   });
-  if(t.accountLimit) return '<div class="muted" style="margin-top:6px;">주간 판매 한도 집계 · '+rows.join(' · ')+'<br>일간은 판매 체크, 주간·월간은 처치한 주차를 기준으로 셉니다. 게임의 실제 판매일과 다를 수 있습니다. 캐릭터 등록에서 설정한 현재 계정 별명과 월드 구분으로 집계합니다. 월드 리프 후에는 과거 주차도 현재 월드 구분으로 표시됩니다.</div>';
-  return '<div class="muted" style="margin-top:6px;">등록 월드별 주간 결정석: '+rows.join(' · ')+'<br>현재 등록된 월드를 기준으로 표시합니다. 월드 미지정 합산은 실제 월드별 초과 여부를 확정하지 않습니다.</div>';
+  if(t.accountLimit) return '<div class="muted total-limit">주간 판매 한도 집계 · '+rows.join(' · ')+'<details class="total-note"><summary>집계 기준</summary>일간은 판매 체크, 주간·월간은 처치한 주차를 기준으로 셉니다. 게임의 실제 판매일과 다를 수 있습니다. 캐릭터 등록에서 설정한 현재 계정 별명과 월드 구분으로 집계합니다. 월드 리프 후에는 과거 주차도 현재 월드 구분으로 표시됩니다.</details></div>';
+  return '<div class="muted total-limit">등록 월드별 주간 결정석: '+rows.join(' · ')+'<details class="total-note"><summary>집계 기준</summary>현재 등록된 월드를 기준으로 표시합니다. 월드 미지정 합산은 실제 월드별 초과 여부를 확정하지 않습니다.</details></div>';
+}
+function weeklyTotalHtml(t,weekContext,period){
+  return '<div class="total-main"><span class="total-label">'+crystalIcon('weekly')+'<b>'+weekContext+' 주간 보스 수익</b></span><strong class="meso total-figure">'+korMeso(t.week)+'</strong></div>'+
+    '<div class="muted total-detail">'+weeklyIncomeDetails(t)+' · '+fmtWeekRange(period)+' · 전체 월드 결정석 '+t.weeklyCrystals+'개</div>'+weeklyWorldLimitHtml(t);
+}
+function monthlyTotalHtml(t,monthLabel){
+  return '<div class="total-main"><span class="total-label">'+crystalIcon('monthly')+'<b>'+monthLabel+' 월간 보스 수익</b></span><strong class="meso total-figure">'+korMeso(t.meso)+'</strong></div>'+
+    '<div class="muted total-detail">결정석 '+korMeso(t.crystalMeso)+' + 아이템 '+korMeso(t.dropMeso)+' · 검은 마법사 결정석 '+t.crystals+'개</div>';
+}
+function dailyTotalHtml(date,dayTotal,week,weekTotal){
+  return '<div class="total-main"><span class="total-label">'+crystalIcon('daily')+'<b>'+date+' 일간 보스 수익</b></span><strong class="meso total-figure">'+korMeso(dayTotal.meso)+'</strong></div>'+
+    '<div class="muted total-detail">결정석 '+korMeso(dayTotal.crystalMeso)+' + 아이템 '+korMeso(dayTotal.dropMeso)+' · 결정석 '+dayTotal.crystals+'개</div>'+
+    '<div class="muted total-limit">해당 주 일간 합계 <span class="meso">'+korMeso(weekTotal.meso)+'</span> · '+fmtWeekRange(week)+' · 결정석 '+weekTotal.crystals+'개</div>';
+}
+// 합계를 다시 그려도 펼쳐 둔 ‘집계 기준’과 그 위의 키보드 초점을 유지합니다.
+function setTotalBar(total,html){
+  if(!total) return;
+  const note=total.querySelector('details.total-note'), open=!!(note && note.open), focused=!!(note && note.contains(document.activeElement));
+  total.innerHTML=html;
+  const next=total.querySelector('details.total-note');
+  if(next && open){ next.open=true; if(focused){ const summary=next.querySelector('summary'); if(summary) summary.focus({preventScroll:true}); } }
 }
 function clearWeeklyDropData(c,week=currentWeekKey()){
   const stores=[dropStore(c,week),dropPriceStore(c,week),dropShareStore(c,week)];
@@ -10778,9 +10782,7 @@ function refreshBossAggregateSummary(c,period,scope='weekly'){
     if(total){
       const monthLabel=fmtMonthLabel(period+'-01');
       const t=monthlyBossTotals(period);
-      total.innerHTML=
-        crystalIcon('monthly')+'<b>'+monthLabel+' 월간 결정석 수익:</b> <span class="meso">'+korMeso(t.meso)+'</span> <span class="muted">(결정석 '+korMeso(t.crystalMeso)+' + 아이템 '+korMeso(t.dropMeso)+')</span>'+
-        '<br>'+crystalIcon('monthly')+'<b>'+monthLabel+' 월간 결정석 합계:</b> <span class="meso">'+korMeso(t.meso)+'</span> <span class="muted">(검은 마법사 '+t.crystals+'개)</span>';
+      total.innerHTML=monthlyTotalHtml(t,monthLabel);
     }
     return;
   }
@@ -10794,9 +10796,7 @@ function refreshBossAggregateSummary(c,period,scope='weekly'){
   if(sum) sum.innerHTML=weekContext+' '+korMeso(toMesoBig(s.w)+itemMeso)+(itemMeso || s.specialMeso?' <span class="muted">('+weeklyIncomeDetails({crystalWeek:s.crystalMeso,specialRewardWeek:s.specialMeso,dropMeso:itemMeso})+')</span>':'')+' '+weeklyBossCountHtml(c,s.wc,period);
   if(total){
     const t=bossTotals(period);
-    total.innerHTML=
-      crystalIcon('weekly')+'<b>'+weekContext+' 주간 보스 수익:</b> <span class="meso">'+korMeso(t.week)+'</span> <span class="muted">('+weeklyIncomeDetails(t)+' · '+fmtWeekRange(period)+')</span>'+
-      '<br>'+crystalIcon('weekly')+'<b>'+weekContext+' 주간 합산:</b> <span class="meso">'+korMeso(t.week)+'</span> <span class="muted">(전체 월드 결정석 '+t.weeklyCrystals+'개)</span>'+weeklyWorldLimitHtml(t);
+    setTotalBar(total,weeklyTotalHtml(t,weekContext,period));
   }
 }
 function weeklyDropItemCountForWeek(week){
@@ -10814,6 +10814,7 @@ function weeklyDropItemCountForWeek(week){
 function renderWeeklyDropRecoveryPanel(viewWeek){
   const panel=document.getElementById('weekly-drop-recovery');
   if(!panel) return;
+  panel.classList.remove('is-quiet');
   const candidates=weeklyDropRecoveryCandidates();
   const recoverable=weeklyDropRecoveryItemCount(candidates);
   const diagnosticButton='<button class="ghost" type="button" data-download-drop-diagnostic>복구 진단 JSON</button>';
@@ -10840,6 +10841,7 @@ function renderWeeklyDropRecoveryPanel(viewWeek){
   }
   if(weeklyDropItemCountForWeek(viewWeek)===0){
     panel.hidden=false;
+    panel.classList.add('is-quiet');
     panel.innerHTML='<span>'+fmtWeekRange(viewWeek)+'에 입력된 드랍 기록이 없습니다.</span><div class="weekly-drop-recovery-actions">'+diagnosticButton+'</div>';
     bindDiagnostic();
     return;
@@ -10931,9 +10933,7 @@ function renderBoss(){
   });
 
   const t=bossTotals(wk);
-  document.getElementById('boss-total').innerHTML=
-    crystalIcon('weekly')+'<b>'+weekContext+' 주간 보스 수익:</b> <span class="meso">'+korMeso(t.week)+'</span> <span class="muted">('+weeklyIncomeDetails(t)+' · '+fmtWeekRange(wk)+')</span>'+
-    '<br>'+crystalIcon('weekly')+'<b>'+weekContext+' 주간 합산:</b> <span class="meso">'+korMeso(t.week)+'</span> <span class="muted">(전체 월드 결정석 '+t.weeklyCrystals+'개)</span>'+weeklyWorldLimitHtml(t);
+  setTotalBar(document.getElementById('boss-total'),weeklyTotalHtml(t,weekContext,wk));
 }
 function renderMonthlyBoss(){
   const list=document.getElementById('monthlyboss-list');
@@ -10964,9 +10964,7 @@ function renderMonthlyBoss(){
     box.appendChild(head); box.appendChild(bl); list.appendChild(box);
   });
   const t=monthlyBossTotals(month);
-  total.innerHTML=
-    crystalIcon('monthly')+'<b>'+monthLabel+' 월간 결정석 수익:</b> <span class="meso">'+korMeso(t.meso)+'</span> <span class="muted">(결정석 '+korMeso(t.crystalMeso)+' + 아이템 '+korMeso(t.dropMeso)+')</span>'+
-    '<br>'+crystalIcon('monthly')+'<b>'+monthLabel+' 월간 결정석 합계:</b> <span class="meso">'+korMeso(t.meso)+'</span> <span class="muted">(검은 마법사 '+t.crystals+'개)</span>';
+  total.innerHTML=monthlyTotalHtml(t,monthLabel);
 }
 function selectedBossForGroup(g,c,period=currentWeekKey(),scope='weekly'){
   const bosses=bossStore(c,period,scope);
@@ -11521,8 +11519,7 @@ function refreshDailyBossAggregateSummary(c,date){
   if(total){
     const dayTotal=dailyBossSumForDate(date);
     const week=mapleWeekStart(date), weekTotal=dailyBossTotalsForWeek(week);
-    total.innerHTML=crystalIcon('daily')+'<b>'+date+' 일간 결정석 수익:</b> <span class="meso">'+korMeso(dayTotal.meso)+'</span> <span class="daily-total-detail">(결정석 '+korMeso(dayTotal.crystalMeso)+' + 아이템 '+korMeso(dayTotal.dropMeso)+' · 결정석 '+dayTotal.crystals+'개)</span>'+
-      '<br>'+crystalIcon('daily')+'<b>해당 주 일간 결정석 합계:</b> <span class="meso">'+korMeso(weekTotal.meso)+'</span> <span class="daily-total-detail">('+fmtWeekRange(week)+' · 결정석 '+korMeso(weekTotal.crystalMeso)+' + 아이템 '+korMeso(weekTotal.dropMeso)+' · 결정석 '+weekTotal.crystals+'개)</span>';
+    total.innerHTML=dailyTotalHtml(date,dayTotal,week,weekTotal);
   }
 }
 function renderDailyBoss(){
@@ -11647,8 +11644,7 @@ function renderDailyBoss(){
   });
   const dayTotal=dailyBossSumForDate(date);
   const week=mapleWeekStart(date), weekTotal=dailyBossTotalsForWeek(week);
-  total.innerHTML=crystalIcon('daily')+'<b>'+date+' 일간 결정석 수익:</b> <span class="meso">'+korMeso(dayTotal.meso)+'</span> <span class="daily-total-detail">(결정석 '+korMeso(dayTotal.crystalMeso)+' + 아이템 '+korMeso(dayTotal.dropMeso)+' · 결정석 '+dayTotal.crystals+'개)</span>'+
-    '<br>'+crystalIcon('daily')+'<b>해당 주 일간 결정석 합계:</b> <span class="meso">'+korMeso(weekTotal.meso)+'</span> <span class="daily-total-detail">('+fmtWeekRange(week)+' · 결정석 '+korMeso(weekTotal.crystalMeso)+' + 아이템 '+korMeso(weekTotal.dropMeso)+' · 결정석 '+weekTotal.crystals+'개)</span>';
+  total.innerHTML=dailyTotalHtml(date,dayTotal,week,weekTotal);
 }
 
 /* ───────── 백업/복원 ───────── */
@@ -11862,15 +11858,16 @@ window.MapleEnhancementBridge={
 <script src="assets/public-boss-demo.js?v=20261124-1"></script>
 <script src="assets/boss-settlement-entry.js?v=20261124-1"></script>
 <script src="assets/play-desk.js?v=20261124-settlement"></script>
-<script src="assets/maple-workspace.js?v=20261125-focus"></script>
+<script src="assets/maple-workspace.js?v=20261201-1"></script>
 <script src="assets/maple-official-theme.js?v=20261122-finder"></script>
-<script src="assets/home-characters.js?v=20261125-2"></script>
-<script src="assets/home-first-guide.js?v=20261130-1"></script>
+<script src="assets/home-characters.js?v=20261201-1"></script>
+<script src="assets/home-first-guide.js?v=20261201-1"></script>
 <script src="assets/disclosure-motion.js?v=20261111-1"></script>
 <footer class="site-footer">
   <span class="site-footer-api-notice">본 서비스는 <strong>NEXON Open API</strong>를 이용하는 비공식 서비스입니다.</span>
   <a href="guide/">사용 가이드·계산 사례</a>
   <a href="guide/crystal-prices/">결정석 가격표</a>
+  <a href="guide/crystal-plan/">주간 판매 계획</a>
   <a href="about/">사이트 소개</a>
   <a href="api/">API 연동 안내</a>
   <a href="privacy.html">개인정보·쿠키 안내</a>

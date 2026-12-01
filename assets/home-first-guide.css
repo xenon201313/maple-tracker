@@ -1,16 +1,18 @@
-/* 한 번도 쓰지 않은 장부에서만 보이는 계산 예시. 기록이 생기면 기존 수익 요약만 남습니다. */
+/* 한 번도 쓰지 않은 장부의 홈에서만 보이는 계산 예시. 빠른 기록 바로 아래, 첫 화면 안에 둡니다. */
+/* 쓰던 장부에서는 숨겨, 빠른 기록 다음에 수익 요약이 바로 이어지게 합니다. */
 html.ledger-has-records .home-first-guide{display:none}
-/* 예시가 같은 세 계산으로 이어지므로, 예시를 보여 주는 동안에는 같은 링크 묶음을 겹쳐 보이지 않습니다. */
-html:not(.ledger-has-records) #home-public-guides{display:none}
-.home-first-guide{margin-bottom:24px}
-.first-guide-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
-.first-guide-examples a{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel-soft);color:var(--text);text-decoration:none}
+.maple-official-theme .home-first-guide{max-width:none;margin:14px 0 4px;padding:14px 16px}
+.first-guide-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.maple-official-theme .first-guide-head h3{margin:0}
+.first-guide-head .muted{font-size:12px}
+.first-guide-examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.first-guide-examples a{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-soft);color:var(--text);text-decoration:none}
 .first-guide-examples a:hover{border-color:var(--gold)}
 .first-guide-examples span{color:var(--sub);font-size:13px;line-height:1.5}
-.first-guide-examples b{color:var(--text);font-size:17px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.first-guide-examples b{color:var(--text);font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .first-guide-examples small{color:var(--gold);font-size:13px;font-weight:700}
-.first-guide-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.first-guide-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel-soft);color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
-.first-guide-links a:hover{border-color:var(--gold)}
+.first-guide-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}
+.first-guide-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.first-guide-links a:hover{text-decoration-thickness:2px}
 .home-first-guide a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@media(max-width:820px){.first-guide-examples{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:1250px){.first-guide-examples{grid-template-columns:minmax(0,1fr);gap:6px}.first-guide-examples a{padding:8px 12px}}

@@ -81,18 +81,18 @@ const sections = ['monthly', 'forecast', 'prices', 'records', 'backup', 'tools',
         const resultBounds = await page.locator('.home-overview').boundingBox();
         const accountBounds = await page.locator('.home-account-panel').boundingBox();
         assert(resultBounds.y < accountBounds.y, width + ' results precede secondary account guidance');
-        // 등록된 캐릭터를 크게 보여 주는 장부에서는 스크롤해 수익 요약을 읽고 전체 통계로 이동합니다.
+        // 수익 요약은 빠른 기록 바로 아래에 있어, 캐릭터를 등록한 장부에서도 화면을 내리지 않고 첫 금액을 읽습니다.
         const amount = page.locator('#home-summary .home-summary b').first();
         const readable = await amount.evaluate(el => {
-          el.scrollIntoView({block:'center',behavior:'instant'});
           const r=el.getBoundingClientRect();
           return r.height>0 && r.top>=document.querySelector('.workspace-header').getBoundingClientRect().bottom &&
             r.bottom<=document.querySelector('.mobile-nav').getBoundingClientRect().top;
         });
-        assert(readable, width + ' saved income readable between fixed navigation bars');
-        await page.locator('.home-character-card').last().focus();
+        assert(readable, width + ' saved income readable in the first screen between fixed navigation bars');
+        // 키보드로도 같은 순서입니다. 수익 요약의 마지막 버튼 다음이 내 캐릭터 영역입니다.
+        await page.locator('#home-summary button').last().focus();
         await page.keyboard.press('Tab');
-        assert(await page.locator('#home-open-stats').evaluate(el=>document.activeElement===el), width + ' summary action follows character cards by keyboard');
+        assert(await page.locator('.home-characters-manage').evaluate(el=>document.activeElement===el), width + ' character area follows the summary by keyboard');
         await page.evaluate(()=>scrollTo(0,0));
       }
       homeHeights[width] = Math.round(await page.locator('#page-home').evaluate(el => el.getBoundingClientRect().height));
@@ -143,7 +143,69 @@ const sections = ['monthly', 'forecast', 'prices', 'records', 'backup', 'tools',
     await page.locator('[data-desk-account]').click();
     assert.equal(await page.locator('#account-title').evaluate(el => document.activeElement === el), true, 'login remains reachable after disclosure navigation');
     assert.equal(await page.locator('#account-choice').count(), 1, 'account choice DOM is not cloned');
+    // 정돈 기준: 보스 화면은 주차·날짜 선택 바로 아래, 캐릭터 목록보다 먼저 합계를 보여 줍니다.
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: width < 700 ? 844 : 1000 });
+      for (const [name, total, list] of [['boss', '#boss-total', '#charlist'], ['monthlyboss', '#monthlyboss-total', '#monthlyboss-list'], ['dailyboss', '#dailyboss-total', '#dailyboss-list']]) {
+        await page.evaluate(target => { openPage(target); scrollTo(0, 0); }, name); await settle(page);
+        const layout = await page.evaluate(([totalSelector, listSelector]) => {
+          const totalBox = document.querySelector(totalSelector).getBoundingClientRect(), listBox = document.querySelector(listSelector).getBoundingClientRect();
+          return { visible: totalBox.height > 0, before: totalBox.bottom <= listBox.top + 1, top: totalBox.top };
+        }, [total, list]);
+        assert(layout.visible && layout.before, width + ' ' + name + ' total precedes the character list');
+        assert(layout.top < (width < 700 ? 844 - 68 : 1000), width + ' ' + name + ' total starts in the first screen (' + Math.round(layout.top) + ')');
+      }
+      // 주간 합계는 문장이 아니라 이름표 옆의 금액으로 한 번만 보여 줍니다.
+      await page.evaluate(() => { openPage('boss'); scrollTo(0, 0); }); await settle(page);
+      assert.equal(await page.locator('#boss-total .total-figure').count(), 1, width + ' weekly total is shown once as a figure');
+      assert.match(await page.locator('#boss-total .total-figure').innerText(), /메소$/);
+      assert.equal(await page.locator('#boss-total .meso').count(), 1, width + ' weekly amount is not repeated');
+      await noOverflow(page, width + ' boss');
+      // 월간·일간 합계도 같은 모양입니다.
+      for (const [name, total] of [['monthlyboss', '#monthlyboss-total'], ['dailyboss', '#dailyboss-total']]) {
+        await page.evaluate(target => { openPage(target); scrollTo(0, 0); }, name); await settle(page);
+        assert.equal(await page.locator(total + ' .total-figure').count(), 1, width + ' ' + name + ' total is shown once as a figure');
+        assert.match(await page.locator(total + ' .total-figure').innerText(), /메소$/);
+        await noOverflow(page, width + ' ' + name);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.evaluate(() => openPage('home')); await settle(page);
+    // 접어 둔 홈 카드는 모두 같은 높이입니다.
+    const foldHeights = await page.evaluate(() => { document.querySelectorAll('#page-home details[data-clarity-section]').forEach(el => el.open = false); return [...new Set([...document.querySelectorAll('#page-home details[data-clarity-section]')].map(el => Math.round(el.getBoundingClientRect().height)))]; });
+    assert.equal(foldHeights.length, 1, 'collapsed home sections share one height: ' + foldHeights.join(','));
     assert.equal(await snapshot(page), before, 'viewing, disclosure, search, and plan navigation preserve ledger');
+    // 화면 맨 위 안내의 계산 기준 링크는 웹 글꼴을 받기 전과 뒤에 같은 줄에 있습니다. 줄이 바뀌면 링크가 화면을 가로질러 튑니다.
+    const noteLinkLines = async blockFont => {
+      const noteContext = await browser.newContext({ viewport:{ width:1440, height:900 }, reducedMotion:'reduce' });
+      await fixtureDismissPatchNotes(noteContext);
+      await noteContext.route('**/*', route => {
+        const url = route.request().url();
+        return !url.startsWith(origin) || (blockFont && /SUIT-Variable\.woff2/.test(url)) ? route.abort() : route.continue();
+      });
+      const notePage = await noteContext.newPage();
+      notePage.on('pageerror', error => errors.push(error.message));
+      await notePage.goto(origin); await settle(notePage);
+      const usesWebFont = await notePage.evaluate(() => [...document.fonts].some(font => font.family.replace(/"/g, '') === 'MapleSUIT' && font.status === 'loaded'));
+      assert.equal(usesWebFont, !blockFont, 'context-note check runs ' + (blockFont ? 'without' : 'with') + ' the web font');
+      const lines = {};
+      for (const width of [390, 768, 1024, 1100, 1440]) {
+        await notePage.setViewportSize({ width, height:900 });
+        for (const name of ['character', 'daily', 'boss', 'monthlyboss', 'stats']) {
+          await notePage.evaluate(target => { openPage(target); scrollTo(0, 0); }, name);
+          lines[width + ' ' + name] = await notePage.evaluate(target => {
+            const note = document.querySelector('#page-' + target + ' .page-context-note');
+            const s = note.querySelector('span').getBoundingClientRect(), l = note.querySelector('a').getBoundingClientRect();
+            return l.left >= s.right - 1 && l.top < s.top + 12 ? 'first line' : l.top >= s.bottom - 1 ? 'next line' : 'other';
+          }, name);
+        }
+      }
+      await noteContext.close();
+      return lines;
+    };
+    const linesWithFont = await noteLinkLines(false), linesBeforeFont = await noteLinkLines(true);
+    assert(!Object.values(linesWithFont).includes('other'), 'context-note link sits beside or below the sentence: ' + JSON.stringify(linesWithFont));
+    assert.deepEqual(linesBeforeFont, linesWithFont, 'context-note link stays on the same line before and after the web font loads');
     assert.deepEqual(errors, [], 'no browser runtime errors');
     fs.writeFileSync(path.join(output, 'verification.json'), JSON.stringify({ checkedAt:new Date().toISOString(), screens, homeHeights, keyboardDisclosures:sections.length * sizes.length, backupSearchOpensHiddenSection:true, ledgerUnchanged:true, errors }, null, 2));
     console.log('가시성 개편: ' + screens + '개 화면·도구 검사, 접기 35회 키보드 왕복·로그인·숨긴 백업 검색·딥링크·장부 불변 통과');

@@ -60,7 +60,7 @@ html[data-maple-theme=dark] .maple-official-theme .mobile-nav button{background:
 html[data-maple-theme=dark] .maple-official-theme .mobile-nav [aria-current=page]{background:#3d302b;color:#ffd0a3}
 html[data-maple-theme=dark] .maple-official-theme :is(.card,.clarity-fold,.registered-card,.charcard,.bcard,.profit-metric,.enhancement-panel,.stat,.stats-period-card,.stats-period-metric,.community-stat,.guide-item,.reading-card,.expense-summary){background:var(--panel);border-color:var(--line)}
 html[data-maple-theme=dark] .maple-official-theme .home-desk-masthead{background:#302a2a}
-html[data-maple-theme=dark] .maple-official-theme :is(#desk-title,.desk-reset b,.home-characters-head h3){color:#ffd0aa}
+html[data-maple-theme=dark] .maple-official-theme :is(#desk-title,.desk-reset b,.home-characters-head :is(h2,h3)){color:#ffd0aa}
 html[data-maple-theme=dark] .maple-official-theme :is(#desk-date,.desk-hero-copy>p:last-child,.desk-reset,.home-characters-count){color:#e3cdbb}
 html[data-maple-theme=dark] .maple-official-theme .desk-hero-art{opacity:.5}
 html[data-maple-theme=dark] .maple-official-theme .has-registered-characters .desk-hero-art{opacity:.2}

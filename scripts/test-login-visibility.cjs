@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{let name=new URL(req.url,'http://loca
   // 기록이 없는 장부는 수익 요약 앞에 계산 안내가 먼저 나옵니다. 작은 화면에서도 요약과 안내는 계정 영역보다 앞에 둡니다.
   for(const [width,height]of [[320,844],[390,844]]){
    await page.setViewportSize({width,height});await page.evaluate(()=>{openPage('home');window.scrollTo(0,0);});
-   const empty=await page.evaluate(()=>{const top=selector=>document.querySelector(selector).getBoundingClientRect().top;return {actions:top('.workspace-quick-actions'),guide:top('#home-first-guide'),summary:top('.home-overview'),panel:top('.home-account-panel')};});
+   const empty=await page.evaluate(()=>{const top=selector=>document.querySelector(selector).getBoundingClientRect().top;return {actions:top('.workspace-quick-actions'),guide:top('.home-first-guide'),summary:top('.home-overview'),panel:top('.home-account-panel')};});
    assert(empty.actions<height&&empty.actions<empty.guide&&empty.guide<empty.summary&&empty.summary<empty.panel,width+' 빈 장부는 빠른 기록·계산 안내·수익 요약·계정 영역 순서');
   }
   // 아래의 결과 우선 배치는 기록이 있는 장부를 기준으로 확인합니다. 가상 재획 한 건만 사용합니다.

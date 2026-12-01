@@ -39,7 +39,7 @@
     const get = id => dialog.querySelector('#'+id);
     const picker = get('patch-notes-release'), checkbox = get('patch-notes-hide');
     const status = get('patch-notes-status'), content = get('patch-notes-content');
-    let selected = releases[0], returnFocus = null, outsidePress = false;
+    let selected = releases[0], returnFocus = null, outsidePress = false, openedHere = false;
     for (const release of releases) {
       const option = document.createElement('option');
       option.value = release.id;
@@ -75,6 +75,7 @@
     }
     function open() {
       if (dialog.open) return;
+      openedHere = true;
       rememberSeen(releases[0].id);
       returnFocus = document.activeElement;
       if (document.body.classList.contains('menu-open')) {
@@ -129,8 +130,12 @@
     });
     // 첫 방문에는 본문을 가리지 않는 안내만 표시합니다. 장부나 로그인 상태로 이용자를 판별하지 않습니다.
     function showNotice() {
+      // 홈 머리말 바로 앞의 짧은 스크립트에서 불렸다면 머리말은 아직 읽기 전이므로 그 스크립트 바로 뒤에 둡니다.
+      // 어느 쪽이든 순서는 [스크립트][배너][머리말]로 같습니다.
       const welcome = document.querySelector('#page-home .home-desk-masthead, #page-home .home-welcome');
-      if (!welcome) return;
+      const script = document.currentScript;
+      const early = !welcome && script && script.closest('#page-home') ? script : null;
+      if (!welcome && !early) return;
       const notice = document.createElement('section');
       notice.id = 'patch-notes-notice';
       notice.className = 'patch-notes-notice';
@@ -158,7 +163,7 @@
         document.getElementById('workspace-title')?.focus({preventScroll:true});
       });
       actions.append(details,dismiss); notice.append(text,actions);
-      welcome.after(notice);
+      if (welcome) welcome.before(notice); else early.after(notice);
     }
     window.MaplePatchNotes = Object.freeze({open,latestId:releases[0].id,storageKey,seenKey});
     if (authReturn) return;
@@ -166,12 +171,24 @@
     if (hidden.includes(latestId)) { rememberSeen(latestId); return; }
     if (seen === latestId) return;
     const returning = Boolean(seen || hidden.length);
-    // 저장소를 사용할 수 없으면 자동 팝업이 반복되지 않도록 안내 배너로만 알립니다.
-    const remembered = rememberSeen(latestId);
-    const mayOpen = !document.body.classList.contains('menu-open') && !document.querySelector('.guide-modal.open,dialog[open]');
-    if (returning && remembered && mayOpen) open();
-    else showNotice();
+    if (!returning) { rememberSeen(latestId); showNotice(); return; }
+    // 팝업은 화면을 모두 읽은 뒤에 열고, 본 것으로 기록하는 것도 그때 합니다. 그 전에 떠나면 다음 접속에서 다시 엽니다.
+    // 그 사이 이용자가 직접 열었거나 ‘다시 보지 않기’를 골랐거나, 함께 연 다른 탭이 이미 보여 줬다면 다시 열지 않습니다.
+    // 저장소에 쓸 수 없으면 자동 팝업이 반복되지 않도록, 다른 팝업·메뉴가 열려 있으면 가리지 않도록 배너로 알립니다.
+    const openWhenReady = () => {
+      if (openedHere || readSeen() === latestId || readHidden().includes(latestId)) return;
+      const remembered = rememberSeen(latestId);
+      const mayOpen = remembered && !document.body.classList.contains('menu-open') && !document.querySelector('.guide-modal.open,dialog[open]');
+      if (mayOpen) open();
+      else showNotice();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',openWhenReady,{once:true});
+    else openWhenReady();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
-  else init();
+  // 홈 머리말 바로 앞의 짧은 스크립트가 먼저 부르면 첫 방문 배너가 처음 그릴 때부터 자리를 잡아, 화면이 뒤늦게 밀리지 않습니다.
+  let started = false;
+  const start = () => { if (started) return; started = true; init(); };
+  window.MaplePatchNotesStart = start;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
 })();

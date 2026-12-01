@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
 
 // 1. 홈의 계산 사례는 연결한 가이드에 있는 숫자만 씁니다.
 const home = read('index.html');
-const guide = home.match(/<section class="card home-first-guide"[\s\S]*?<\/section>/)?.[0];
+const guide = home.match(/<nav class="home-public-guides home-first-guide"[\s\S]*?<\/nav>/)?.[0];
 assert.ok(guide, '홈의 첫 화면 안내');
 const examples = Array.from(guide.matchAll(/<a href="([^"#]+)#[^"]*"><span>[^<]*<\/span><b>([^<]*)<\/b><small>[^<]*<\/small><\/a>/g));
 assert.equal(examples.length, 3, '계산 예시 세 가지');
@@ -52,6 +52,50 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
   const origin = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
   try {
+    // 0. 실제 첫 방문은 새 소식 배너가 함께 보입니다. 높이가 낮은 화면에서도 배너·빠른 기록·첫 계산 예시가 첫 화면 안에 있어야 합니다.
+    for (const [width, height] of [[360, 640], [390, 844], [1366, 657], [1440, 900]]) {
+      const firstVisit = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+      await firstVisit.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      const fresh = await firstVisit.newPage();
+      await fresh.goto(origin);
+      await fresh.evaluate(() => document.fonts.ready);
+      const box = await fresh.evaluate(() => {
+        const nav = document.querySelector('.mobile-nav'), style = nav && getComputedStyle(nav);
+        const visibleBottom = style && style.display !== 'none' && style.position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;
+        const bottom = selector => document.querySelector(selector)?.getBoundingClientRect().bottom ?? Infinity;
+        return { visibleBottom, notice: bottom('#patch-notes-notice'), actions: bottom('.workspace-quick-actions'), example: bottom('.home-first-guide .first-guide-examples a') };
+      });
+      assert.ok(box.notice <= box.visibleBottom, `${width}x${height} 첫 방문 배너가 첫 화면 안 (${Math.round(box.notice)} / ${Math.round(box.visibleBottom)})`);
+      assert.ok(box.actions <= box.visibleBottom, `${width}x${height} 빠른 기록이 첫 화면 안 (${Math.round(box.actions)})`);
+      assert.ok(box.example <= box.visibleBottom, `${width}x${height} 배너가 있어도 첫 계산 예시가 첫 화면 안 (${Math.round(box.example)} / ${Math.round(box.visibleBottom)})`);
+      await firstVisit.close();
+    }
+
+    // 0-1. 넓은 화면의 맨 위 메뉴는 화면을 처음 그린 뒤 스크립트가 넣습니다. 미리 잡아 둔 빈 띠가 메뉴와 높이가 같아야
+    //      메뉴가 들어올 때 머리글과 본문이 밀리지 않습니다. 메뉴 스크립트를 막은 화면(들어오기 전)과 정상 화면을 비교합니다.
+    for (const [width, height, dark] of [[901, 800, false], [1024, 768, false], [1366, 657, true], [1920, 1080, false]]) {
+      const measure = async blockMenu => {
+        const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+        await ctx.route('**/*', route => {
+          const url = route.request().url();
+          return !url.startsWith(origin) || (blockMenu && /\/assets\/maple-official-theme\.js/.test(url)) ? route.abort() : route.continue();
+        });
+        if (dark) await ctx.addInitScript(() => { try { localStorage.setItem('maple_ui_theme_v1', 'dark'); } catch {} });
+        const p = await ctx.newPage();
+        await p.goto(origin);
+        await p.evaluate(() => document.fonts.ready);
+        const result = await p.evaluate(() => {
+          const top = selector => Math.round(document.querySelector(selector).getBoundingClientRect().top * 2) / 2;
+          return { menu: !!document.querySelector('.maple-sitebar'), header: Math.round(document.querySelector('.workspace-header').getBoundingClientRect().height * 2) / 2, title: top('.workspace-heading'), actions: top('.workspace-header-actions'), main: top('#workspace-main') };
+        });
+        await ctx.close();
+        return result;
+      };
+      const withMenu = await measure(false), beforeMenu = await measure(true);
+      assert.ok(withMenu.menu && !beforeMenu.menu, `${width} 메뉴 유무 검증 조건`);
+      assert.deepEqual({ ...beforeMenu, menu: true }, withMenu, `${width}${dark ? ' 어두운 테마' : ''} 맨 위 메뉴가 들어오기 전과 뒤의 머리글·본문 위치가 같음`);
+    }
+
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
     await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
     await fixtureDismissPatchNotes(context);
@@ -61,8 +105,7 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     await page.goto(origin);
     await page.evaluate(() => document.fonts.ready);
     const filled = () => page.evaluate(() => document.documentElement.classList.contains('ledger-has-records'));
-    const section = page.locator('#home-first-guide');
-    const oldLinks = page.locator('#home-public-guides');
+    const section = page.locator('.home-first-guide');
 
     // 2. 빈 장부: 빠른 기록 아래, 수익 요약 위에 안내가 보입니다. 기존 요약과 기록 버튼은 그대로입니다.
     assert.equal(await filled(), false, '빈 장부');
@@ -71,12 +114,16 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
       await page.setViewportSize({ width, height });
       await page.evaluate(() => openPage('home'));
       assert.equal(await section.isVisible(), true, width + ' 첫 화면 안내 표시');
-      // 예시가 같은 세 계산으로 이어지므로 같은 링크 묶음을 겹쳐 보이지 않습니다.
-      assert.equal(await oldLinks.isVisible(), false, width + ' 같은 링크 묶음 숨김');
+      // 계산 예시는 한 묶음만 두고, 처음 온 방문자가 화면을 내리지 않아도 첫 예시를 볼 수 있어야 합니다.
+      assert.equal(await page.locator('#page-home a[href="guide/hunt-income/#compare-hunts"]').count(), 1, width + ' 같은 링크를 한 번만 표시');
+      const firstExample = await section.locator('.first-guide-examples a').first().evaluate(node => node.getBoundingClientRect().bottom);
+      // 아래쪽 고정 메뉴가 보이는 폭(900px 이하)에서는 그 메뉴에 가리지 않아야 합니다.
+      const visibleBottom = await page.evaluate(() => { const nav = document.querySelector('.mobile-nav'), style = nav && getComputedStyle(nav); return style && style.display !== 'none' && style.position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight; });
+      assert.ok(firstExample <= visibleBottom, `${width}x${height} 첫 화면 안의 계산 예시 (${Math.round(firstExample)} / ${Math.round(visibleBottom)})`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2), false, width + ' 가로 넘침');
       const order = await page.evaluate(() => {
         const top = selector => document.querySelector(selector).getBoundingClientRect().top;
-        return { actions: top('.workspace-quick-actions'), guide: top('#home-first-guide'), summary: top('.home-overview') };
+        return { actions: top('.workspace-quick-actions'), guide: top('.home-first-guide'), summary: top('.home-overview') };
       });
       assert.ok(order.actions < order.guide && order.guide < order.summary, width + ' 빠른 기록 → 안내 → 수익 요약 순서');
       assert.equal(await page.locator('#home-summary .home-summary').count(), 4, width + ' 기존 수익 요약 유지');
@@ -97,8 +144,9 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     const baseline = await snapshot();
     assert.equal(await filled(), true, '기록이 생기면 장부 화면');
     assert.equal(await section.isVisible(), false, '기록이 있으면 안내 숨김');
-    assert.equal(await oldLinks.isVisible(), true, '쓰던 장부의 링크 묶음은 그대로');
     assert.equal(await page.locator('.home-overview').isVisible(), true);
+    // 안내를 숨긴 장부에서도 가격표와 판매 계획은 화면 맨 아래 링크로 열 수 있습니다(패치노트 안내와 같음).
+    for (const href of ['guide/crystal-prices/', 'guide/crystal-plan/']) assert.equal(await page.locator(`footer.site-footer a[href="${href}"]`).count(), 1, '맨 아래 링크 ' + href);
     const storedBefore = await page.evaluate(() => localStorage.getItem('mapleTracker.v2'));
     await page.evaluate(() => openPage('daily'));
     assert.equal(await page.title(), '재획 기록 | 나만의 메계부');
@@ -111,7 +159,7 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     await second.route('**/assets/home-first-guide.js*', route => route.abort());
     await second.goto(origin);
     assert.equal(await second.evaluate(() => document.documentElement.classList.contains('ledger-has-records')), true, '첫 그리기 전에 기록 여부 확인');
-    assert.equal(await second.locator('#home-first-guide').isVisible(), false);
+    assert.equal(await second.locator('.home-first-guide').isVisible(), false);
     await second.close();
 
     // 캐릭터만 등록한 장부도 기록이 있는 장부로 봅니다.
@@ -189,8 +237,7 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
       full.on('pageerror', error => shapedErrors.push(error.message));
       await full.goto(origin);
       assert.equal(await full.evaluate(() => document.documentElement.classList.contains('ledger-has-records')), used, name + ': 장부를 읽은 뒤의 확인');
-      assert.equal(await full.locator('#home-first-guide').isVisible(), !used, name + ': 첫 화면 안내');
-      assert.equal(await full.locator('#home-public-guides').isVisible(), used, name + ': 기존 링크 묶음');
+      assert.equal(await full.locator('.home-first-guide').isVisible(), !used, name + ': 첫 화면 안내');
       assert.deepEqual(shapedErrors, [], name);
       if (name === '강화 내역') {
         // 홈을 거치지 않고 열면 자동 보관본이 아직 없습니다. 강화 내역만으로 쓰던 장부로 판별되는지 봅니다.
@@ -225,8 +272,8 @@ for (const key of ['chars', 'profits', 'expenses', 'events', 'backupSnapshots', 
     await plain.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
     const plainPage = await plain.newPage();
     await plainPage.goto(origin);
-    assert.equal(await plainPage.locator('#home-first-guide').isVisible(), true);
-    assert.match(await plainPage.locator('#home-first-guide').innerText(), /497,435,800 메소/);
+    assert.equal(await plainPage.locator('.home-first-guide').isVisible(), true);
+    assert.match(await plainPage.locator('.home-first-guide').innerText(), /497,435,800 메소/);
     await plain.close();
     console.log('홈 첫 화면 안내: 6개 화면 크기·빈 장부 표시와 배치·기록/캐릭터/강화 내역/계획 자료/자동 보관본에 따른 전환·장부 10종의 첫 그리기 전 판별 일치·장부 불변·어두운 화면 대비·정적 본문 통과.');
   } finally {

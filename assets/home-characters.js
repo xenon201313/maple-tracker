@@ -5,7 +5,7 @@
   if(!masthead||document.getElementById('home-characters'))return;
   const host=document.createElement('section');host.id='home-characters';host.className='home-characters';host.setAttribute('aria-labelledby','home-characters-title');
   const head=document.createElement('div');head.className='home-characters-head';
-  const heading=document.createElement('h3');heading.id='home-characters-title';heading.textContent='내 캐릭터';
+  const heading=document.createElement('h2');heading.id='home-characters-title';heading.textContent='내 캐릭터';
   const count=document.createElement('span');count.className='home-characters-count';
   const manage=document.createElement('button');manage.type='button';manage.className='ghost home-characters-manage';manage.textContent='등록·관리';manage.addEventListener('click',()=>openPage('character'));
   head.append(heading,count,manage);

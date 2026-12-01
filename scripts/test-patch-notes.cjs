@@ -23,6 +23,16 @@ const server = http.createServer((req,res)=>{
 });
 
 function catalogSource() { return fs.readFileSync(path.join(root,'assets/patch-notes-data.js'),'utf8'); }
+// 검증에서 직접 열 때까지 응답을 붙잡아 두는 문입니다. 줄(queue)은 요청마다 따로 붙잡았다가 하나씩 놓아 줍니다.
+function gate() { let open; const promise=new Promise(resolve=>{open=resolve;}); return {promise,open}; }
+function gateQueue() {
+  const waiting=[];
+  return {wait:()=>new Promise(resolve=>waiting.push(resolve)),releaseNext:()=>waiting.shift()?.(),open:()=>{while(waiting.length)waiting.shift()();},size:()=>waiting.length};
+}
+async function until(check,label,timeout=15000) {
+  const end=Date.now()+timeout;
+  for (;;) { const value=await check(); if (value) return value; if (Date.now()>end) throw new Error('시간 초과: '+label); await new Promise(resolve=>setTimeout(resolve,20)); }
+}
 const dialog = page => page.locator('#patch-notes-dialog');
 const isOpen = page => dialog(page).evaluate(el=>el.open);
 async function waitOpen(page) { await page.waitForFunction(()=>document.getElementById('patch-notes-dialog')?.open); }
@@ -103,14 +113,17 @@ async function checkLayout(page,label) {
   const origin='http://127.0.0.1:'+server.address().port;
   let browser;
   const contexts=[];
+  const gates=[];
   const errors=[];
   async function makeContext(options={}) {
     const variant={next:false};
     const context=await browser.newContext({viewport:{width:1440,height:1000},timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
     contexts.push(context);
-    await context.route('**/*',route=>{
+    await context.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if (url.origin!==origin && !url.href.startsWith('data:')) return route.abort();
+      // 본문 맨 끝 스크립트를 붙잡으면 맨 위 메뉴는 쓸 수 있지만 화면을 다 읽지 않은(DOMContentLoaded 전) 상태가 됩니다.
+      if (options.hold && url.pathname==='/assets/disclosure-motion.js') await (typeof options.hold==='function'?options.hold():options.hold);
       if (url.pathname==='/assets/patch-notes-data.js' && variant.next) {
         const source=catalogSource()+'\n;MaplePatchNotesData.releases.unshift({...MaplePatchNotesData.releases[0],id:'+JSON.stringify(nextId)+',date:'+JSON.stringify(nextDate)+',title:"새 업데이트 검증"});';
         return route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:source});
@@ -131,11 +144,28 @@ async function checkLayout(page,label) {
       };
     },{keys:[storageKey,seenKey],failure:options.failure});
     if (options.corrupt) await context.addInitScript(key=>localStorage.setItem(key,'{broken-json'),storageKey);
+    // 머리말이 문서에 들어오는 순간 첫 방문 배너가 이미 있는지 기록합니다. 뒤늦게 끼워 넣으면 화면 전체가 밀립니다.
+    if (options.watchMasthead) await context.addInitScript(()=>{
+      window.__noticeBeforeMasthead=null;
+      new MutationObserver((records,observer)=>{
+        for (const record of records) for (const node of record.addedNodes) {
+          if (node.nodeType===1 && node.matches('.home-desk-masthead')) { window.__noticeBeforeMasthead=!!document.getElementById('patch-notes-notice'); observer.disconnect(); return; }
+        }
+      }).observe(document,{childList:true,subtree:true});
+    });
+    // 화면을 다 읽기 전 상황 검증용: 공지 팝업이 몇 번 열렸는지와 DOMContentLoaded 여부를 기록합니다.
+    if (options.early) await context.addInitScript(()=>{
+      const probe=window.__patchNotesProbe={shown:0,dcl:false};
+      const showModal=HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal=function(){ if (this.id==='patch-notes-dialog') probe.shown++; return showModal.apply(this,arguments); };
+      document.addEventListener('DOMContentLoaded',()=>{probe.dcl=true;},{once:true});
+    });
     const page=await context.newPage();
     page.on('pageerror',error=>errors.push(error.message));
     page.on('dialog',notice=>notice.accept());
     await page.clock.setFixedTime(new Date('2026-09-18T12:00:00+09:00'));
-    await page.goto(origin+(options.url||'/?page=home'));
+    await page.goto(origin+(options.url||'/?page=home'),options.early?{waitUntil:'commit'}:{});
+    if (options.early) return {context,page,variant};
     if (options.expectAuto) await waitOpen(page);
     else await page.waitForFunction(()=>Boolean(window.MaplePatchNotes));
     await page.evaluate(()=>document.fonts.ready);
@@ -143,12 +173,14 @@ async function checkLayout(page,label) {
   }
   try {
     browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL||'chrome'});
-    const {page,variant}=await makeContext();
+    const {page,variant}=await makeContext({watchMasthead:true});
     assert.equal(await page.evaluate(()=>MaplePatchNotes.latestId),currentId);
     assert.equal(await page.evaluate(()=>MaplePatchNotes.storageKey),storageKey);
     assert.equal(await page.evaluate(()=>MaplePatchNotes.seenKey),seenKey);
     assert.equal(await isOpen(page),false,'첫 방문에서 팝업이 본문을 가립니다.');
     assert.equal(await page.locator('#patch-notes-notice').isVisible(),true,'첫 방문에 비차단 안내가 없습니다.');
+    assert.equal(await page.evaluate(()=>window.__noticeBeforeMasthead),true,'첫 방문 안내가 머리말보다 늦게 들어와 화면이 밀립니다.');
+    assert.equal(await page.evaluate(()=>document.getElementById('patch-notes-notice').nextElementSibling?.matches('.home-desk-masthead')),true,'첫 방문 안내는 홈 머리말 바로 위에 있습니다.');
     assert.equal(await page.evaluate(()=>document.body.classList.contains('patch-notes-open') || !!document.getElementById('page-home').closest('[inert]')),false,'첫 방문 본문이 차단되었습니다.');
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),seenKey),currentId);
     for (const [width,height] of [[1440,1000],[390,740],[320,568]]) {
@@ -158,6 +190,13 @@ async function checkLayout(page,label) {
         return r.left>=-1 && r.right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1;
       });
       assert(fits,'첫 방문 안내가 '+width+'px 화면에서 가로로 넘칩니다.');
+      // 안내는 내리지 않아도 보이는 첫 화면 안에 있어야 합니다. 아래쪽 고정 메뉴에 가리지 않습니다.
+      const inFirstScreen=await page.locator('#patch-notes-notice').evaluate(el=>{
+        const r=el.getBoundingClientRect(), nav=document.querySelector('.mobile-nav'), style=nav&&getComputedStyle(nav);
+        const bottom=style&&style.display!=='none'&&style.position==='fixed'?nav.getBoundingClientRect().top:innerHeight;
+        return r.top>=0 && r.bottom<=bottom;
+      });
+      assert(inFirstScreen,'첫 방문 안내가 '+width+'px 첫 화면 밖에 있습니다.');
       await page.screenshot({path:path.join(output,'first-visit-'+width+'.png'),fullPage:false});
     }
     await page.setViewportSize({width:1440,height:1000});
@@ -277,6 +316,57 @@ async function checkLayout(page,label) {
     assert.deepEqual(await hiddenIds(legacy),['previous-hidden-release'],'이전 버전 숨김 설정이 유실되었습니다.');
     await legacy.keyboard.press('Escape');
 
+    // 재방문자가 화면을 다 읽기 전에 맨 위 메뉴로 패치노트를 직접 열었다면, 다 읽은 뒤 같은 공지를 다시 열거나
+    // 배너를 겹쳐 두지 않고 ‘다시 보지 않기’ 선택도 지킵니다. 그 전에 떠나면 새 공지를 본 것으로 기록하지 않습니다.
+    for (const action of ['keep','close','hide','leave']) {
+      const hold=gate(); gates.push(hold);
+      const {page:early}=await makeContext({returning:true,early:true,hold:hold.promise});
+      await early.waitForSelector('#maple-top-nav');
+      assert.equal(await early.evaluate(()=>window.__patchNotesProbe.dcl),false,'검증 조건: 화면을 다 읽기 전이어야 합니다.');
+      if (action==='leave') {
+        assert.equal(await early.evaluate(key=>localStorage.getItem(key),seenKey),'previous-test-release','화면을 다 읽기 전에 새 공지를 본 것으로 기록했습니다.');
+        hold.open();
+        await waitOpen(early);
+        assert.equal(await early.evaluate(key=>localStorage.getItem(key),seenKey),currentId,'자동으로 연 공지를 본 것으로 기록하지 않았습니다.');
+        continue;
+      }
+      await openManually(early);
+      if (action==='close') { await early.keyboard.press('Escape'); await waitClosed(early); }
+      if (action==='hide') { await early.locator('#patch-notes-hide').check(); await early.locator('#patch-notes-confirm').click(); await waitClosed(early); }
+      assert.equal(await early.evaluate(()=>window.__patchNotesProbe.dcl),false,'검증 조건: 직접 연 뒤에도 화면을 다 읽기 전이어야 합니다.');
+      hold.open();
+      await early.waitForLoadState('load');
+      await early.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
+      assert.equal(await early.evaluate(()=>window.__patchNotesProbe.shown),1,'직접 연 공지를 화면을 다 읽은 뒤 다시 열었습니다: '+action);
+      assert.equal(await isOpen(early),action==='keep','직접 연 공지의 열림 상태가 바뀌었습니다: '+action);
+      assert.equal(await early.locator('#patch-notes-notice').count(),0,'직접 연 공지와 안내 배너가 함께 보입니다: '+action);
+      if (action==='hide') assert.deepEqual(await hiddenIds(early),[currentId],'화면을 다 읽기 전 고른 다시 보지 않기가 저장되지 않았습니다.');
+    }
+    // 같은 브라우저에서 두 탭을 거의 동시에 열어도 새 공지 팝업은 한 번만 엽니다. 먼저 다 읽은 탭이 보여 주면 다른 탭은 열지 않습니다.
+    {
+      const queue=gateQueue(); gates.push(queue);
+      const {context:tabs,page:firstTab}=await makeContext({returning:true,early:true,hold:queue.wait});
+      const secondTab=await tabs.newPage();
+      secondTab.on('pageerror',error=>errors.push(error.message));
+      await secondTab.goto(origin+'/?page=boss',{waitUntil:'commit'});
+      for (const tab of [firstTab,secondTab]) await tab.waitForSelector('#maple-top-nav');
+      await until(()=>queue.size()===2,'두 탭이 모두 화면을 다 읽기 직전에 멈춤');
+      queue.releaseNext();
+      const shownTab=await until(async()=>{
+        for (const tab of [firstTab,secondTab]) if (await tab.evaluate(()=>window.__patchNotesProbe.dcl)) return tab;
+        return null;
+      },'먼저 놓아 준 탭이 화면을 다 읽음');
+      await waitOpen(shownTab);
+      const otherTab=shownTab===firstTab?secondTab:firstTab;
+      assert.equal(await otherTab.evaluate(()=>window.__patchNotesProbe.dcl),false,'검증 조건: 다른 탭은 아직 화면을 다 읽기 전이어야 합니다.');
+      queue.releaseNext();
+      await otherTab.waitForLoadState('load');
+      await otherTab.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
+      const shown=(await firstTab.evaluate(()=>window.__patchNotesProbe.shown))+(await secondTab.evaluate(()=>window.__patchNotesProbe.shown));
+      assert.equal(shown,1,'두 탭에서 같은 새 공지 팝업을 두 번 열었습니다.');
+      assert.equal(await otherTab.locator('#patch-notes-notice').count(),0,'다른 탭에서 이미 보여 준 공지를 배너로 다시 알렸습니다.');
+    }
+
     // 모바일 전체 메뉴를 통해 열고 닫은 뒤 메뉴도 계속 작동해야 합니다.
     await page.setViewportSize({width:390,height:740});
     await openManually(page);
@@ -323,6 +413,7 @@ async function checkLayout(page,label) {
     console.log('패치노트 검증 통과: 첫 방문 비차단 안내·같은 공지 반복 방지·기존 이용자 새 공지·공지별 숨김·이력 조회·키보드/모바일·기록 및 인증 보존·저장소 오류·인증 복귀');
     console.log('검증 화면: '+output);
   } finally {
+    for (const hold of gates) hold.open();
     for (const context of contexts) await context.close();
     if (browser) await browser.close();
     await new Promise(resolve=>server.close(resolve));
