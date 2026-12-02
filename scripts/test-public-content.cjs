@@ -118,6 +118,9 @@ for (const file of files.filter(file => file !== 'index.html')) {
   assert.match(footer, /<span>크로아\/얀보 제작 · NEXON의 비공식 서비스<\/span>/, file + ' 제작자 표기');
 }
 for (const [file, html] of documents) assert.doesNotMatch(html, /작성: 나만의 메계부|메계부 운영자 <a|class="article-meta">나만의 메계부 ·/, file + ' 작성자 표기 통일(작성·검토: 크로아/얀보)');
+// 개인정보 문의와 계정 장부 삭제 요청은 공개 이슈가 아닌 메일로 받습니다(소개·개인정보 안내에 같은 주소).
+const contacts = ['about/index.html', 'privacy.html'].map(file => documents.get(file).match(/href="mailto:([^"@\s]+@[^"\s]+)"/)?.[1]);
+assert(contacts[0] && contacts[0] === contacts[1], '소개와 개인정보 안내의 비공개 문의 메일: ' + contacts.join(' / '));
 
 // 본문에 보이는 수정일과 사이트맵 날짜가 같아야 합니다.
 const lastmod = new Map(Array.from(read('sitemap.xml').matchAll(/<loc>\s*([^<]+?)\s*<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g), match => [match[1], match[2]]));
