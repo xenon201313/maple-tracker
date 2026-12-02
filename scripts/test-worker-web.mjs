@@ -76,7 +76,8 @@ test('정적 자산은 Worker를 거치고 없는 경로를 앱으로 위장하�
   assert.equal(config.assets.directory, './public');
   assert.equal(config.assets.run_worker_first, true);
   assert.equal(config.assets.html_handling, 'auto-trailing-slash');
-  assert.equal(config.assets.not_found_handling, 'none');
+  // 없는 주소는 404 상태 그대로 메뉴가 있는 안내 화면(404.html)을 돌려줍니다. 앱 화면으로 바꿔 보여 주지 않습니다.
+  assert.equal(config.assets.not_found_handling, '404-page');
   for (const key of ['route', 'routes', 'kv_namespaces', 'durable_objects', 'd1_databases', 'vars']) assert.equal(key in config, false, key);
 });
 

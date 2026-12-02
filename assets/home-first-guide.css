@@ -1,5 +1,5 @@
-/* 한 번도 쓰지 않은 장부의 홈에서만 보이는 계산 예시. 빠른 기록 바로 아래, 첫 화면 안에 둡니다. */
-/* 쓰던 장부에서는 숨겨, 빠른 기록 다음에 수익 요약이 바로 이어지게 합니다. */
+/* 한 번도 쓰지 않은 장부(처음 온 방문자)의 홈. 빠른 기록 바로 아래에 공개 숫자(결정석 가격·판매 계획·계산 예시)를 둡니다. */
+/* 쓰던 장부에서는 숨겨, 빠른 기록 다음에 수익 요약이 바로 이어지게 합니다. 기준은 html.ledger-has-records 하나입니다. */
 html.ledger-has-records .home-first-guide{display:none}
 .maple-official-theme .home-first-guide{max-width:none;margin:14px 0 4px;padding:14px 16px}
 .first-guide-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
@@ -15,4 +15,52 @@ html.ledger-has-records .home-first-guide{display:none}
 .first-guide-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .first-guide-links a:hover{text-decoration-thickness:2px}
 .home-first-guide a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* 결정석 가격 발췌 표: 숫자 열은 오른쪽 정렬·고정폭 숫자로 줄을 맞춥니다. 아주 좁은 화면에서 넘치면 표만 옆으로 밉니다.
+   index.html의 640px 이하 전역 규칙(table{display:block}, td,th{font-size:12px})이 이 표를 바꾸지 않게 되돌립니다. */
+.first-guide-table{max-width:100%;margin-top:8px;overflow-x:auto;overscroll-behavior-x:contain;container-type:inline-size}
+.first-guide-crystals{display:table;width:100%;margin:0;border-collapse:collapse;white-space:normal;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.first-guide-crystals caption{margin-bottom:4px;color:var(--sub);font-size:12px;text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.maple-official-theme .first-guide-crystals :is(th,td){padding:7px 8px;border:0;border-bottom:1px solid var(--line);background:transparent;font-size:inherit;text-align:left;vertical-align:baseline;word-break:keep-all}
+.maple-official-theme .first-guide-crystals thead th{padding-top:4px;color:var(--sub);font-size:12px;font-weight:700}
+.maple-official-theme .first-guide-crystals :is(td,thead th+th){text-align:right}
+.maple-official-theme .first-guide-crystals tbody th{color:var(--text);font-weight:700}
+.maple-official-theme .first-guide-crystals td{color:var(--text);white-space:nowrap}
+.first-guide-crystals td small{margin-left:4px;color:var(--sub);font-size:12px}
+.first-guide-crystals .crystal-diff{color:var(--sub);font-size:12px;font-weight:400}
+/* 머리 카드의 문단 규칙(.home-desk-masthead p: 폭 56ch·여백 0)보다 앞서도록 머리 카드 기준으로 적습니다. */
+.home-desk-masthead .first-guide-plan{max-width:none;margin:10px 0 0;color:var(--sub);font-size:14px;line-height:1.6}
+.first-guide-plan b{color:var(--text);font-variant-numeric:tabular-nums}
+.first-guide-plan a{display:inline-block;margin-left:4px;padding-block:2px;color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.home-first-guide .first-guide-plan+.first-guide-head{margin-top:18px}
+
+/* 빈 장부에서는 0 메소 합계·캐릭터·기록 확인·보스 진행 카드 대신 한 줄 안내만 둡니다. 기록이나 캐릭터가 생기면 바로 원래 화면입니다. */
+.home-desk-masthead .home-empty-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;max-width:none;margin:12px 0 4px;padding:8px 8px 8px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--sub);font-size:14px;line-height:1.6}
+.home-empty-note button{min-height:44px}
+html.ledger-has-records .home-empty-note{display:none}
+html:not(.ledger-has-records) #page-home :is(.home-overview,.home-characters,.home-launchpad>.desk-record-card,.home-weekly-card){display:none}
+
+/* 홈 제목: 처음 온 방문자에게는 사이트 주제를, 쓰던 장부에는 짧은 '홈'을 보입니다. 주소로 다른 화면을 열 때는 첫 그리기부터 짧은 제목입니다.
+   400px 미만 화면은 머리글 버튼(도구 찾기·넥슨 로그인·백업) 옆에 긴 제목이 들어가지 않으므로 처음 온 방문자도 '홈'입니다(웹 글꼴 전 대체 글꼴 폭까지 고려). */
+html.ledger-has-records .home-title-new,html:not(.ledger-has-records) .home-title-saved,html[data-initial-page] .home-title-new{display:none}
+html[data-initial-page]:not(.ledger-has-records) .home-title-saved{display:inline}
+.home-title-new{white-space:nowrap}
+
 @media(max-width:1250px){.first-guide-examples{grid-template-columns:minmax(0,1fr);gap:6px}.first-guide-examples a{padding:8px 12px}}
+/* 표가 놓인 칸이 좁으면(휴대폰, 태블릿의 두 열 배치) 난이도·인원을 줄바꿈하고 표 제목의 덧말을 줄여 세 열을 칸 안에 둡니다.
+   금액은 한 줄로 두고, 그래도 넘치는 아주 좁은 칸(320px 화면)에서만 접습니다. */
+@container (max-width:440px){
+  .first-guide-crystals{font-size:13px}
+  .maple-official-theme .first-guide-crystals :is(th,td){padding:6px 3px}
+  .maple-official-theme .first-guide-crystals th{white-space:normal}
+  .first-guide-crystals .crystal-diff,.first-guide-crystals td small{display:block;margin-left:0}
+  .first-guide-more{display:none}
+}
+@container (max-width:260px){
+  .first-guide-crystals{font-size:12px}
+}
+@container (max-width:235px){
+  .maple-official-theme .first-guide-crystals td{white-space:normal}
+}
+@media(max-width:480px){.home-title-new{font-size:16px}}
+@media(max-width:399px){html:not(.ledger-has-records) .home-title-new{display:none}html:not(.ledger-has-records) .home-title-saved{display:inline}}

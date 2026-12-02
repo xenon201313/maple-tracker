@@ -57,7 +57,7 @@ npm run deploy:web -- --plan
 
 | 경로 | 포함 기준 |
 | --- | --- |
-| 루트 | `index.html`, `privacy.html`, `ads-config.js`, `ads.txt`, `robots.txt`, `site.webmanifest`, `sitemap.xml`, `thumbnail.png` |
+| 루트 | `index.html`, `privacy.html`, `404.html`, `ads-config.js`, `ads.txt`, `robots.txt`, `site.webmanifest`, `sitemap.xml`, `thumbnail.png` |
 | `assets/` | JS, CSS, 이미지, 글꼴; 기존 출처 JSON 및 라이선스 파일은 명시한 경로만 |
 | `about/`, `api/`, `guide/`, `updates/` | 각 하위 경로의 `index.html` |
 | `downloads/` | `mesobook-android-beta.apk`만 |
@@ -66,7 +66,7 @@ npm run deploy:web -- --plan
 
 저장소 전체를 assets directory로 지정하면 안 됩니다. `.env`, `.dev.vars`, 숨김 경로, 백업, 세션, 비밀 파일, 소스 맵, `cloudflare-worker/`, `scripts/`, 운영 문서와 Git 메타데이터는 공개하지 않습니다. 심볼릭 링크도 거부합니다. 새 종류의 파일이 필요하면 `scripts/prepare-worker-web.mjs`의 허용 목록을 검토해 추가합니다. 알려지지 않은 JSON을 자동 공개하지 않습니다.
 
-HTML은 `auto-trailing-slash`로 `/guide/` 등 폴더 인덱스를 제공합니다. `/privacy.html`은 `/privacy`로 쿼리를 보존해 이동할 수 있습니다. `not_found_handling: none`으로 없는 경로를 404 처리하며 SPA fallback은 사용하지 않습니다. 확인용 `workers.dev`의 정상·오류·리디렉션 응답에 `X-Robots-Tag: noindex, nofollow`를 붙입니다. 운영 주소의 robots, sitemap, canonical은 기존 공개 파일을 유지합니다.
+HTML은 `auto-trailing-slash`로 `/guide/` 등 폴더 인덱스를 제공합니다. `/privacy.html`은 `/privacy`로 쿼리를 보존해 이동하므로 개인정보 안내의 대표 주소와 사이트맵 주소는 `/privacy`입니다. `not_found_handling: "404-page"`로 없는 경로는 404 상태와 함께 메뉴가 있는 `404.html`(noindex)을 돌려주며 SPA fallback은 사용하지 않습니다(2026-12-02부터, 그전에는 본문 없는 404). 배포 검증도 없는 경로의 404 상태와 이 화면 본문을 확인합니다. 확인용 `workers.dev`의 정상·오류·리디렉션 응답에 `X-Robots-Tag: noindex, nofollow`를 붙입니다. 운영 주소의 robots, sitemap, canonical은 기존 공개 파일을 유지합니다.
 
 ## 되돌리기 및 GitHub 원본 복구
 

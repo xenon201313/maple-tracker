@@ -48,8 +48,9 @@ async function verifyPublicSite(manifest) {
       if (origin === preview && !response.headers.get('x-robots-tag')?.includes('noindex')) throw new Error('미리보기 검색 제외 헤더가 없습니다.');
       if (origin === production && /noindex/i.test(response.headers.get('x-robots-tag') || '')) throw new Error('운영 주소에 검색 제외 헤더가 붙었습니다.');
     });
-    await check(`${origin}/__maple_missing_asset_20261006__`, response => {
+    await check(`${origin}/__maple_missing_asset_20261006__`, (response, body) => {
       if (response.status !== 404) throw new Error(`없는 경로가 404가 아닙니다: ${origin}`);
+      if (!body.toString('utf8').includes('찾는 페이지가 없습니다')) throw new Error(`없는 경로에 메뉴가 있는 404 화면이 없습니다: ${origin}`);
     });
   }
   for (const origin of ['https://www.maple-trackers.com', 'http://www.maple-trackers.com', 'http://maple-trackers.com']) {

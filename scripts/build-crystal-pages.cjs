@@ -1,4 +1,5 @@
 // 결정석 가격표와 주간 판매 계획 페이지의 표·계산 자료를 다시 만듭니다.
+// 같은 값으로 빈 장부 홈(index.html)의 발췌 표·판매 계획 결과 줄, 기록 원칙의 판매 한도, 사이트맵의 두 페이지 날짜도 함께 맞춥니다.
 // 가격을 이 파일이나 HTML에 직접 적지 않습니다.
 //   현재 가격    : 장부의 실제 가격 함수 (index.html, assets/*-boss-rules.js)
 //   가격 변동일  : 공식 공지에서 추출해 둔 검증 자료 (scripts/fixtures/kms-*.json)를 장부 값과 대조
@@ -22,7 +23,9 @@ const root = path.resolve(__dirname, '..');
 const files = {
   data: 'assets/crystal-price-data.js',
   prices: 'guide/crystal-prices/index.html',
-  plan: 'guide/crystal-plan/index.html'
+  plan: 'guide/crystal-plan/index.html',
+  principles: 'guide/record-principles/index.html',
+  home: 'index.html'
 };
 // 판매 계획의 가상 기본 조합입니다. [결정석 id, 파티 인원, 이번 주 개수]
 // 본캐 1개와 부캐 7개가 주간 보스를 돌고, 한 캐릭터가 일간 보스 하나를 매일 잡는 경우입니다.
@@ -262,6 +265,29 @@ function planRows(result) {
   }).join('\n      ');
 }
 
+// 기록 원칙의 판매 한도 예시. 두 월드에서 판 개수를 합쳐 한도까지 남은 개수를 셉니다.
+function limitExample(limit) {
+  const sold = 62 + 20;
+  if (limit <= sold) throw new Error('기록 원칙의 판매 한도 예시(82개)를 한도보다 작은 수로 고쳐 주세요.');
+  return `크로아 62개 + 스카니아 20개 = ${sold}개 → 같은 주에 ${limit - sold}개 더`;
+}
+
+// 빈 장부 홈의 결정석 발췌 표. 공식 공지에서 확인한 주간 결정석 가운데 값이 높은 8종만 짧게 보이고, 전체는 가격표로 보냅니다.
+function homeCrystals(view) {
+  const top = view.weekly.filter(boss => !view.referenceOnly.has(boss.id)).slice(0, 8);
+  const total = view.weekly.length + view.monthly.length + view.daily.length;
+  const rows = top.map(boss => `<tr><th scope="row">${escapeHtml(boss.base)} <span class="crystal-diff">${escapeHtml(boss.diff)}</span></th><td>${korean(boss.current)}</td><td>${korean(share(boss.current, boss.partyMax))}<small>${boss.partyMax}인</small></td></tr>`).join('\n          ');
+  return `<div class="first-guide-table"><table class="first-guide-crystals">
+          <caption>주간 보스 가격 상위 ${top.length}종 · 공식 공지 기준<span class="first-guide-more"> · 전체 ${total}종은 결정석 가격표에</span></caption>
+          <thead><tr><th scope="col">보스</th><th scope="col">결정석 가격</th><th scope="col">최대 인원 1인 몫</th></tr></thead>
+          <tbody>
+          ${rows}
+          </tbody>
+        </table></div>`;
+}
+// 판매 계획 예시의 결과 한 줄. 주간 판매 계획 페이지가 첫 화면에서 계산하는 예시와 같은 값입니다.
+const homePlan = result => `본캐 1·부캐 7 예시: <b>${result.sold}/${result.limit}개 판매 · 주간 수입 ${korean(result.income)} 메소</b>${result.lostCount ? ` · 한도 밖 ${result.lostCount}개` : ''}`;
+
 function regions(view) {
   // 가격표와 판매 계획에 같은 문장을 씁니다. 참고값이 없어지면 두 곳에서 함께 사라집니다.
   const referenceText = view.referenceOnly.size ? `<span class="crystal-note">참고값</span> ${view.weekly.filter(boss => view.referenceOnly.has(boss.id)).map(boss => escapeHtml(label(boss))).join(', ')}의 가격은 공식 표에서 확인하지 못한 값입니다.` : '';
@@ -280,6 +306,14 @@ function regions(view) {
       'plan-stats': planStats(view.example),
       'plan-rows': planRows(view.example),
       'plan-reference': referenceText ? `\n    <li>${referenceText}</li>` : ''
+    },
+    [files.principles]: {
+      'limit': String(view.raw.limits.weeklySales),
+      'limit-example': limitExample(view.raw.limits.weeklySales)
+    },
+    [files.home]: {
+      'home-crystals': homeCrystals(view),
+      'home-plan': homePlan(view.example)
     }
   };
 }
@@ -303,6 +337,7 @@ async function build({ check = false, dump = false, now = '' } = {}) {
   const dataVersion = crypto.createHash('sha256').update(data).digest('hex').slice(0, 10);
   const dataReference = /(assets\/crystal-price-data\.js\?v=)[^"]+/;
   const outputs = new Map([[files.data, data]]);
+  const dates = new Map();
   const limit = raw.limits.weeklySales;
   // 손으로 적은 판매 한도도 장부와 같아야 합니다.
   const hubLimit = fs.readFileSync(path.join(root, 'guide/index.html'), 'utf8').match(/주 (\d+)개 한도/);
@@ -322,14 +357,25 @@ async function build({ check = false, dump = false, now = '' } = {}) {
       html = html.replace(dataReference, '$1' + dataVersion);
     }
     outputs.set(file, html);
+    dates.set(file, date);
   }
+  // 가격 확인일이 바뀌면 사이트맵의 홈·두 결정석 페이지 날짜도 같은 날로 맞춥니다(본문 날짜와 사이트맵 날짜가 같아야 합니다).
+  let sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8').replace(/\r\n/g, '\n');
+  for (const [file, route] of [[files.home, ''], [files.prices, 'guide/crystal-prices/'], [files.plan, 'guide/crystal-plan/']]) {
+    const entry = new RegExp(`(<loc>https://maple-trackers\\.com/${route}</loc>\\s*<lastmod>)[^<]*`);
+    if (!entry.test(sitemap)) throw new Error(`sitemap.xml에 ${route} 항목이 없습니다.`);
+    sitemap = sitemap.replace(entry, (_, head) => head + dates.get(file));
+  }
+  outputs.set('sitemap.xml', sitemap);
   const stale = [];
   for (const [file, content] of outputs) {
     const full = path.join(root, file);
-    const current = fs.existsSync(full) ? fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n') : null;
+    const original = fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : null;
+    const current = original === null ? null : original.replace(/\r\n/g, '\n');
     if (current === content) continue;
     stale.push(file);
-    if (!check) fs.writeFileSync(full, content);
+    // 원래 CRLF였던 파일은 CRLF로 되돌려 써서 줄바꿈만 바뀐 차이가 생기지 않게 합니다.
+    if (!check) fs.writeFileSync(full, original?.includes('\r\n') ? content.replace(/\n/g, '\r\n') : content);
   }
   return { stale, view };
 }

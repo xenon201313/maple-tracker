@@ -15,7 +15,9 @@ function shrank(values,label){assert(values[0]>values.at(-1)+2,label+' shrinks '
   await context.route('**/*',route=>route.request().url().startsWith(origin)||route.request().url().startsWith('data:')?route.continue():route.abort());
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto(origin);await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('.home-characters-empty').count(),1);
-  await page.locator('.home-characters-manage').click();assert.equal(await page.locator('#page-character').evaluate(el=>el.classList.contains('active')),true);
+  // 빈 장부에서는 빈 캐릭터 카드 대신 한 줄 안내의 캐릭터 등록 버튼으로 엽니다(assets/home-first-guide.css).
+  assert.equal(await page.locator('.home-characters').isVisible(),false);
+  await page.locator('.home-empty-note [data-open-page="character"]').click();assert.equal(await page.locator('#page-character').evaluate(el=>el.classList.contains('active')),true);
   await page.evaluate(()=>{
    db.chars=[normalizeChar({name:'캐릭터 표시 검증',server:'main',worldName:'크로아',characterClass:'메카닉',characterLevel:296,characterImage:'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="96" height="96"%3E%3Cpath fill="%23a54b16" d="M24 16h48v64H24z"/%3E%3C/svg%3E'})];
    openPage('home');renderAll();

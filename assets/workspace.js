@@ -26,6 +26,8 @@
   const sidebar = document.getElementById('workspace-sidebar');
   const scrim = document.querySelector('.sidebar-scrim');
   const heading = document.getElementById('workspace-title');
+  // 홈 제목은 index.html에 두 가지로 적혀 있고, 장부 기록 여부(html.ledger-has-records)에 따라 CSS가 하나만 보입니다.
+  const homeTitle = heading ? heading.innerHTML : '';
   const mobile = matchMedia('(max-width: 900px)');
   let menuTrigger = null;
   let navigatingHistory = false;
@@ -121,8 +123,9 @@
   function updatePage(page, initial = false) {
     const selected = document.querySelector('.tab[data-page="' + page + '"]');
     if (!selected) return;
-    heading.textContent = selected.textContent.trim();
-    // 첫 화면은 검색 결과와 탭에서 서비스가 무엇인지 드러나게 합니다. 화면의 제목은 그대로 둡니다.
+    if (page === 'home' && homeTitle) heading.innerHTML = homeTitle;
+    else heading.textContent = selected.textContent.trim();
+    // 첫 화면은 검색 결과와 탭에서 서비스가 무엇인지 드러나게 합니다.
     document.title = page === 'home' ? '나만의 메계부 | 메이플 재획·보스 수익 기록장' : heading.textContent + ' | 나만의 메계부';
     document.querySelectorAll('[data-page],[data-mobile-page]').forEach(button => {
       const active = (button.dataset.page || button.dataset.mobilePage) === page;

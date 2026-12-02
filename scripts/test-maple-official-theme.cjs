@@ -92,7 +92,7 @@ async function contrast(page, selector) {
         contrastResults['mobile-nav-'+width] = await contrast(page, '.mobile-nav button span');
         await page.locator('.mobile-nav [data-mobile-page="expense"]').click();
         assert.equal(await page.locator('.mobile-nav [aria-current="page"]').getAttribute('data-mobile-page'), 'expense');
-        assert.equal(await page.locator('#service-login-notice').isVisible(), false, 'past login notice is kept on home');
+        assert.equal(await page.locator('#service-login-notice').count(), 0, 'finished login-recovery notice is no longer on the home');
       }
       for (const name of ['home', 'character', 'daily', 'boss', 'monthlyboss', 'dailyboss', 'profit', 'expense', 'stats', 'intro']) {
         await page.evaluate(name => { openPage(name); scrollTo(0, 0); }, name); await settle(page);
