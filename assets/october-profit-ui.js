@@ -2,14 +2,16 @@
 (function(root){
   'use strict';
   const data=()=>root.MapleOctoberProfit;
-  const novemberRoyal=root.MapleNovemberProfit?.royal;
-  const novemberRoyalStarted=(now=Date.now())=>!!novemberRoyal && now>=Date.parse(novemberRoyal.startsAt);
-  const royalBoundaries=novemberRoyal ? [
-    Date.parse(novemberRoyal.startsAt),
-    Date.parse(novemberRoyal.lastPurchaseDate+'T00:00:00+09:00')+86400000
-  ] : [];
+  // 품목별로 기록하는 로얄스타일 기수입니다. 새 기수를 앞에 둡니다. 162기는 MapleOctoberProfit이 따로 가집니다.
+  const monthlyRoyals=[['164',root.MapleDecemberProfit?.royal],['163',root.MapleNovemberProfit?.royal]].filter(([,royal])=>royal)
+    .map(([id,royal])=>({id,royal,startsAt:Date.parse(royal.startsAt),endsAt:Date.parse(royal.lastPurchaseDate+'T00:00:00+09:00')+86400000}));
+  const royalOf=id=>monthlyRoyals.find(series=>series.id===id)?.royal || null;
+  const royalStarted=(series,now=Date.now())=>now>=series.startsAt;
+  const royalBoundaries=monthlyRoyals.flatMap(series=>[series.startsAt,series.endsAt]).sort((a,b)=>a-b);
   function defaultRoyalSeries(now){
-    if(novemberRoyalStarted(now)) return now<royalBoundaries[1]?'163':'legacy';
+    // 가장 최근에 시작한 기수의 목록 기간이면 그 기수, 끝났으면 라벨 등급별 기록입니다.
+    const latest=monthlyRoyals.find(series=>royalStarted(series,now));
+    if(latest) return now<latest.endsAt?latest.id:'legacy';
     return data().isActive('royal162',now)?'162':'legacy';
   }
   let royalPeriod=defaultRoyalSeries(Date.now()),royalPinned=false;
@@ -26,7 +28,7 @@
   function normalizeContext(raw){
     if(!raw || raw.version!==1 || !supported(raw.catalog)) return null;
     const result={version:1,catalog:raw.catalog};
-    if(raw.catalog==='royal') result.royalSeries=['162','163'].includes(raw.royalSeries)?raw.royalSeries:'legacy';
+    if(raw.catalog==='royal') result.royalSeries=raw.royalSeries==='162' || royalOf(raw.royalSeries)?raw.royalSeries:'legacy';
     if(raw.catalog==='boutique'){
       const before=count(raw.beforeUses),used=count(raw.usedCount);
       if(before===null || used===null) return null;
@@ -57,11 +59,12 @@
   function available(type,now=Date.now()){return !data()?.catalog(type) || data().isActive(type,now);}
   function draftKey(type){return supported(type)?type+(type==='royal'?':'+state.royalSeries:''):'';}
   function royalOutputs(legacy){
-    if(state.royalSeries==='163' && novemberRoyal)return novemberRoyal.outputs;
+    const monthly=royalOf(state.royalSeries);
+    if(monthly)return monthly.outputs;
     return state.royalSeries==='162'?data().royalOutputs:legacy;
   }
   function saleOutputs(c){return c.sealedSale?[c.sealedSale,...c.outputs]:c.outputs;}
-  function allItems(){return data().catalogs.flatMap(c=>c.costs.concat(saleOutputs(c))).concat(data().royalOutputs,novemberRoyal?.outputs || []);}
+  function allItems(){return data().catalogs.flatMap(c=>c.costs.concat(saleOutputs(c))).concat(data().royalOutputs,monthlyRoyals.flatMap(series=>series.royal.outputs));}
   function notice(text,h){return '<p class="muted october-product-note">'+h.esc(text)+'</p>';}
   function officialPriceNotes(c,h){
     return '<ul class="october-product-prices">'+c.costs.map(item=>'<li>'+h.esc(item.name)+' — '+h.esc(item.tradeNote || '')+'</li>').join('')+'</ul>';
@@ -71,14 +74,14 @@
       refreshRoyalPeriod(Date.now());
       const active=data().isActive('royal162');
       if(!active) state.royalSeries='legacy';
-      const latest=state.royalSeries==='163' && novemberRoyal;
+      const latest=royalOf(state.royalSeries);
       const source=latest || data().royal;
       return '<div class="profit-entry-grid">'+h.profitDateBlock()+'<div class="profit-field"><label for="october-royal-series">기록 방식</label><select id="october-royal-series">'+
-        (novemberRoyalStarted()?'<option value="163"'+(latest?' selected':'')+'>163기 · 네온 블루 스톰</option>':'')+
+        monthlyRoyals.filter(series=>royalStarted(series)).map(series=>'<option value="'+series.id+'"'+(state.royalSeries===series.id?' selected':'')+'>'+h.esc(series.royal.title)+'</option>').join('')+
         (active?'<option value="162"'+(state.royalSeries==='162'?' selected':'')+'>162기 · 품목별</option>':'')+'<option value="legacy"'+(state.royalSeries==='legacy'?' selected':'')+'>기존 · 라벨 등급별</option></select></div></div>'+
-        (latest?notice('163기 · 쿠폰 1개 2,200캐시. '+latest.tradeNote,h):state.royalSeries==='162'?notice('162기 꿈빛 마법 상점 · 1회 2,200캐시 · 목록은 11월 19일 점검 전까지입니다. 보유 쿠폰은 구입 후 7일 내 사용하며, 과거 결과의 판매 정산은 계속 기록할 수 있습니다. 품목별 기록과 라벨별 기록에 같은 판매를 두 번 입력하지 마세요.',h):notice('기존 기수·마스터피스의 라벨별 기록입니다. 같은 판매는 해당 기수 또는 라벨 등급별 기록에 한 번만 남기세요.',h))+
+        (latest?notice(state.royalSeries+'기 · 쿠폰 1개 2,200캐시. '+latest.tradeNote,h):state.royalSeries==='162'?notice('162기 꿈빛 마법 상점 · 1회 2,200캐시 · 목록은 11월 19일 점검 전까지입니다. 보유 쿠폰은 구입 후 7일 내 사용하며, 과거 결과의 판매 정산은 계속 기록할 수 있습니다. 품목별 기록과 라벨별 기록에 같은 판매를 두 번 입력하지 마세요.',h):notice('기존 기수·마스터피스의 라벨별 기록입니다. 같은 판매는 해당 기수 또는 라벨 등급별 기록에 한 번만 남기세요.',h))+
         '<h3>실제 구입 비용</h3>'+h.profitCostRowsHtml(h.royalCosts,'개당 매입가 (메소)')+'<h3>획득 결과 · 실제 판매</h3>'+h.profitOutputRowsHtml(royalOutputs(h.royalLegacyOutputs))+
-        '<p class="muted"><a href="'+source.source+'" target="_blank" rel="noopener noreferrer">'+(latest?'163':'162')+'기 공식 상품 안내</a></p>';
+        '<p class="muted"><a href="'+source.source+'" target="_blank" rel="noopener noreferrer">'+(latest?state.royalSeries:'162')+'기 공식 상품 안내</a></p>';
     }
     const c=data().catalog(type);if(!c)return '';
     const previous=(h.records || []).filter(r=>r.type==='boutique' && r.date>='2026-10-22' && r.date<='2026-11-30').reduce((max,r)=>{
@@ -167,7 +170,7 @@
     if(!supported(type))return '';
     const c=data().catalog(type);
     if(c && !available(type,now))return '이 상품의 신규 입력 기간이 끝났습니다. 저장된 과거 기록과 통계는 유지됩니다.';
-    const royal=type==='royal' && (state.royalSeries==='163'?novemberRoyal:state.royalSeries==='162'?data().royal:null);
+    const royal=type==='royal' && (royalOf(state.royalSeries) || (state.royalSeries==='162'?data().royal:null));
     const firstDate=(c || royal)?.startsAt.slice(0,10);
     if(firstDate && date<firstDate)return '이번 상품은 '+firstDate+'부터 기록할 수 있습니다. 실제 기록 날짜와 상품 회차를 확인하세요.';
     if(c?.lastRecordDate && date>c.lastRecordDate)return '기록 날짜는 '+c.lastRecordDate+'까지 선택하세요.';

@@ -71,6 +71,41 @@ check('11월 메소샵 단가·수량·구매 기간과 상시 주문서 적용�
   assert.equal(E.quote(sora.id,'ear_sensor','2').ok,false);
   assert.equal(E.quote(sora.id,'advanced_bag','10').amount,'800000000');
 });
+check('12월 17일 겨울 메소샵·어센틱 스펙트럼·챌린저스 공훈 교환권',()=>{
+  const winter=E.modes.find(mode=>mode.id==='winter_meso_shop');
+  assert.equal(winter.items.length,37,'공식 가격표의 일반 10종과 스페셜 27종');
+  assert.equal(new Set(winter.items.map(item=>item.id)).size,37);
+  assert.match(E.validateRecordDate('winter_meso_shop','2026-12-16'),/2026-12-17/);
+  assert.equal(E.validateRecordDate('winter_meso_shop','2026-12-17'),'');
+  assert.equal(E.validateRecordDate('winter_meso_shop','2027-02-17'),'');
+  assert.match(E.validateRecordDate('winter_meso_shop','2027-02-18'),/운영 기간/);
+  assert.equal(E.quote('winter_meso_shop','plasma_heart','5').amount,'7500000000');
+  assert.match(E.quote('winter_meso_shop','plasma_heart','6').error,/메이플ID당 5개/);
+  assert.equal(E.quote('winter_meso_shop','karma_chaos','100').amount,'4500000000');
+  assert.match(E.quote('winter_meso_shop','karma_chaos','101').error,/월드당 100개/);
+  assert.equal(E.quote('winter_meso_shop','bag','10').amount,'150000000');
+  assert.equal(E.quote('winter_meso_shop','school_headband','1').amount,'1500000000');
+  assert.equal(E.quote('winter_meso_shop','snowman_set','3').amount,'900000000');
+  assert.equal(E.quote('winter_meso_shop','emoticon_meirin','2').ok,false);
+  assert.match(E.quote('winter_meso_shop','skin_care','8').detail,/× 8개$/);
+  // 가격표 합계: 한도를 모두 채웠을 때의 메소. 품목을 빠뜨리거나 단가를 잘못 옮기면 달라집니다.
+  const total=winter.items.reduce((sum,item)=>sum+BigInt(item.meso)*BigInt(item.limit),0n);
+  assert.equal(total.toString(),'35050000000','일반 172억 5,000만 + 스페셜 178억');
+  assert.equal(E.quote('authentic_spectrum','enhance','30').amount,'300000000');
+  assert.match(E.quote('authentic_spectrum','enhance','30').detail,/10,000,000메소 × 30회$/);
+  assert.match(E.validateRecordDate('authentic_spectrum','2026-12-16'),/2026-12-17/);
+  assert.equal(E.validateRecordDate('authentic_spectrum','2027-06-01'),'');
+  assert.equal(E.quote('challengers_artifact_shop','merit_ticket','10').amount,'100000000');
+  assert.equal(E.quote('challengers_artifact_shop','merit_ticket','11').ok,false);
+  assert.equal(E.validateRecordDate('challengers_artifact_shop','2027-03-17'),'');
+  assert.match(E.validateRecordDate('challengers_artifact_shop','2027-03-18'),/운영 기간/);
+  // 기록 날짜에 운영 중인 이벤트 메소샵이 먼저 선택됩니다.
+  assert.equal(E.defaultMode('2026-12-16'),'sora_meso_shop');
+  assert.equal(E.defaultMode('2026-12-17'),'winter_meso_shop');
+  assert.equal(E.defaultMode('2027-02-17'),'winter_meso_shop');
+  assert.equal(E.defaultMode('2027-02-18'),'advanced_ability');
+  assert.equal(E.defaultMode('2026-11-18'),'advanced_ability');
+});
 check('아르고 메소샵 기간 종료 경계',()=>{
   assert.equal(E.validateRecordDate('september_meso_shop','2026-11-18'),'');
   assert.match(E.validateRecordDate('september_meso_shop','2026-11-19'),/운영 기간/);

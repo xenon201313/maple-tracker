@@ -5,7 +5,52 @@
   const effectiveDate = '2026-09-17';
   const source = 'https://maplestory.nexon.com/news/update/813';
   const modes = [
-    {id:'sora_meso_shop',name:'소라의 메소샵 구매',startsOn:'2026-11-19',endsOn:'2026-12-16',help:'11월 19일 점검 후부터 12월 16일 오후 11시 59분까지 구매할 수 있습니다. 실제 구매 수량을 입력하세요.',items:[
+    {id:'winter_meso_shop',name:'겨울 메소샵 구매',shop:true,startsOn:'2026-12-17',endsOn:'2027-02-17',help:'‘사막에 눈이 내리면’ 이벤트 메소샵입니다. 12월 17일 점검 후부터 2027년 2월 17일 오후 11시 59분까지 구매할 수 있습니다. 실제 구매 수량만 입력하세요. 구매 한도는 품목마다 월드 또는 메이플ID 기준입니다.',items:[
+      {id:'plasma_heart',name:'플라즈마 하트',meso:'1500000000',limit:5,scope:'메이플ID'},
+      {id:'pulse_ring',name:'어센던트 펄스 링',meso:'300000000',limit:5,scope:'메이플ID'},
+      {id:'karma_chaos',name:'카르마 놀라운 긍정의 혼돈 주문서 100%',meso:'45000000',limit:100,scope:'월드'},
+      {id:'pet_transfer',name:'펫장비 능력치 이전 주문서',meso:'100000000',limit:5,scope:'월드'},
+      {id:'damage_skin',name:'데미지 스킨 추출권',meso:'100000000',limit:1,scope:'월드'},
+      {id:'ear_sensor',name:'안드로이드 이어센서 클립',meso:'600000000',limit:1,scope:'월드'},
+      {id:'android_skin_soft',name:'뽀송 꽃잎 스킨 안드로이드 변경권',meso:'800000000',limit:1,scope:'월드'},
+      {id:'android_skin_rosy',name:'홍조 꽃잎 스킨 안드로이드 변경권',meso:'800000000',limit:1,scope:'월드'},
+      {id:'bag',name:'가방/지갑 선택권',meso:'15000000',limit:10,scope:'메이플ID'},
+      {id:'advanced_bag',name:'고급 가방 선택권',meso:'80000000',limit:10,scope:'메이플ID'},
+      {id:'skin_care',name:'피부 스킨케어 쿠폰 선택권',meso:'500000000',limit:8,scope:'월드'},
+      {id:'skin_on_the_red',name:'온 더 레드 데미지 스킨',meso:'100000000',limit:3,scope:'월드'},
+      {id:'skin_aurora',name:'오로라 데미지 스킨 (유닛)',meso:'100000000',limit:3,scope:'월드'},
+      {id:'skin_cotton_candy',name:'솜사탕 데미지 스킨 (유닛)',meso:'100000000',limit:3,scope:'월드'},
+      {id:'skin_latte',name:'라떼 데미지 스킨',meso:'100000000',limit:3,scope:'월드'},
+      {id:'cool_hat',name:'시원한 모자 선택권',meso:'100000000',limit:4,scope:'월드'},
+      {id:'latte_hat',name:'라떼 모자 선택권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'rudolph_hat',name:'부끄부끄 루돌프 모자 교환권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'rudolph_hoodie',name:'루돌프 후디 선택권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'snowman_coat',name:'하트 눈사람 퍼코트 교환권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'snowman_hat',name:'빨간 눈사람 모자 교환권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'snowman_set',name:'눈사람 세트 교환권',meso:'300000000',limit:3,scope:'월드'},
+      {id:'nadoroid_sensor',name:'나도로이드 이어센서 선택권',meso:'500000000',limit:4,scope:'월드'},
+      {id:'school_headband',name:'새내기의 스쿨룩 머리띠 교환권',meso:'1500000000',limit:1,scope:'월드'},
+      {id:'ride_aurora',name:'오로라 보석 라이딩 (영구) 교환권',meso:'500000000',limit:3,scope:'월드'},
+      {id:'ride_rudolph',name:'루돌프 썰매 라이딩 (영구) 교환권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'ride_santa',name:'메이플 월드의 산타 라이딩 교환권 (영구)',meso:'100000000',limit:3,scope:'월드'},
+      {id:'ride_polar_bear',name:'북극곰 라이딩 (영구) 교환권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'ride_fish_bread',name:'붕어빵 라이딩 (영구) 교환권',meso:'100000000',limit:3,scope:'월드'},
+      {id:'chair_penguin_choir',name:'펭돌이 합창단',meso:'100000000',limit:3,scope:'월드'},
+      {id:'chair_snowball',name:'눈 내리는 스노우볼 의자',meso:'100000000',limit:3,scope:'월드'},
+      {id:'chair_christmas_tree',name:'크리스마스 트리',meso:'500000000',limit:3,scope:'월드'},
+      {id:'chair_christmas',name:'두근두근 크리스마스 의자',meso:'100000000',limit:3,scope:'월드'},
+      {id:'chair_hibernation',name:'동면',meso:'100000000',limit:3,scope:'월드'},
+      {id:'chair_cocoa',name:'양이랑 코코아 한 잔 의자',meso:'100000000',limit:3,scope:'월드'},
+      {id:'emoticon_pink_bean',name:'산타 핑크빈 채팅 이모티콘',meso:'300000000',limit:1,scope:'월드'},
+      {id:'emoticon_meirin',name:'메이린 채팅 이모티콘',meso:'300000000',limit:1,scope:'월드'}
+    ]},
+    {id:'authentic_spectrum',name:'어센틱 스펙트럼 강화',startsOn:'2026-12-17',help:'프라임 어센틱심볼 전용 강화입니다. 강화 1회마다 1,000만 메소와 어센틱코어 : 울티마 폴리스 10개를 씁니다. 성공·유지·실패와 관계없이 실제로 강화한 횟수를 입력하세요. 어센틱코어를 메소로 샀다면 그 구입비는 따로 기록합니다.',items:[
+      {id:'enhance',name:'강화 1회',meso:'10000000'}
+    ]},
+    {id:'challengers_artifact_shop',name:'챌린저스 아티팩트 메소샵',shop:true,startsOn:'2026-12-17',endsOn:'2027-03-17',help:'챌린저스 월드 시즌 5의 아티팩트 메소샵입니다. 도전자의 공훈 교환권은 메이플ID당 한 주에 10개까지 살 수 있고, 구매 횟수는 매주 목요일 0시에 초기화됩니다. 한 주에 산 수량씩 나눠 기록하세요.',items:[
+      {id:'merit_ticket',name:'도전자의 공훈 교환권',meso:'10000000',limit:10,scope:'메이플ID·한 주'}
+    ]},
+    {id:'sora_meso_shop',name:'소라의 메소샵 구매',shop:true,startsOn:'2026-11-19',endsOn:'2026-12-16',help:'11월 19일 점검 후부터 12월 16일 오후 11시 59분까지 구매할 수 있습니다. 실제 구매 수량을 입력하세요.',items:[
       {id:'vip_exp',name:'VIP 버프 (경험치)',meso:'500000'},
       {id:'vip_stats',name:'VIP 버프 (능력치)',meso:'500000'},
       {id:'karma_chaos',name:'카르마 놀라운 긍정의 혼돈 주문서 100%',meso:'45000000',limit:100,scope:'월드'},
@@ -92,6 +137,11 @@
     if (mode.endsOn && date > mode.endsOn) return mode.name + ' 날짜는 운영 기간인 ' + start + '~' + mode.endsOn + ' 안에서 선택하세요.';
     return '';
   }
+  // 기록 날짜에 운영 중인 이벤트 메소샵을 먼저 고릅니다. 없으면 상시 항목(어빌리티 고급 재설정)입니다.
+  function defaultMode(date) {
+    const shop = modes.find(mode => mode.shop && mode.id !== 'challengers_artifact_shop' && date >= mode.startsOn && date <= mode.endsOn);
+    return shop ? shop.id : 'advanced_ability';
+  }
   function quote(category, itemId, rawCount, rawUnit) {
     const mode = modeById(category);
     const item = mode && mode.items.find(candidate => candidate.id === itemId);
@@ -102,7 +152,7 @@
     const unit = mode.manual ? String(rawUnit || '').trim().replace(/,/g,'') : item.meso;
     if (!/^[1-9]\d*$/.test(unit || '')) return {ok:false,error:'실제로 지출한 1회 비용 또는 구매 단가를 입력하세요. 무료로 받은 항목은 제외하세요.'};
     const amount = (BigInt(unit) * BigInt(count)).toString();
-    const detail = mode.name + ' · ' + item.name + ' · ' + format(unit) + '메소 × ' + format(count) + (category === 'sora_meso_shop' ? '개' : mode.manual ? '개/회' : '회');
+    const detail = mode.name + ' · ' + item.name + ' · ' + format(unit) + '메소 × ' + format(count) + (mode.shop ? '개' : mode.manual ? '개/회' : '회');
     return {ok:true,category,amount,unit,count,detail,fame:item.fame ? (BigInt(item.fame) * BigInt(count)).toString() : ''};
   }
   function mount(options) {
@@ -110,7 +160,7 @@
     if (!host || host.dataset.initialized) return;
     host.dataset.initialized = 'true';
     host.innerHTML = '<summary>메소샵 구매·강화 비용 계산</summary>' +
-      '<div class="september-expense-body"><p class="muted">품목과 수량을 선택하고 계산 금액을 채운 뒤 지출을 저장하세요. <a href="updates/2026-11/#expenses">11월 품목·가격 안내</a> · <a href="'+source+'" target="_blank" rel="noopener noreferrer">9월 강화 비용 출처</a></p>' +
+      '<div class="september-expense-body"><p class="muted">품목과 수량을 선택하고 계산 금액을 채운 뒤 지출을 저장하세요. <a href="'+source+'" target="_blank" rel="noopener noreferrer">9월 강화 비용 출처</a> · <a href="https://maplestory.nexon.com/News/Event/1433" target="_blank" rel="noopener noreferrer">겨울 메소샵 공식 가격표</a></p>' +
       '<div class="september-expense-grid"><label>지출 종류<select id="september-expense-mode"></select></label>' +
       '<label>세부 항목<select id="september-expense-item"></select></label>' +
       '<label>실제 횟수 · 수량<input id="september-expense-count" type="text" inputmode="numeric" autocomplete="off" value="1"></label>' +
@@ -137,7 +187,7 @@
       const result = quote(modeInput.value,itemInput.value,countInput.value,unitInput.value);
       if(categoryInput.value==='soul_potential') amountInput.value='';
       const item = modeById(modeInput.value).items.find(entry => entry.id === itemInput.value);
-      const limit = modeInput.value === 'sora_meso_shop' ? (item.limit ? item.scope + '당 ' + item.limit + '개까지' : '구매 수량 제한 없음') : '';
+      const limit = modeById(modeInput.value).shop ? (item.limit ? item.scope + '당 ' + item.limit + '개까지' : '구매 수량 제한 없음') : '';
       get('unit-note').textContent = [result.ok ? result.detail : '',limit].filter(Boolean).join(' · ');
       get('result').textContent = result.ok ? '계산 금액 ' + format(result.amount) + ' 메소' + (result.fame ? ' · 명성치 ' + format(result.fame) + ' 별도 소모' : '') : result.error;
       get('fill').disabled = !result.ok;
@@ -193,8 +243,8 @@
     document.getElementById('expense-save').addEventListener('click', () => {
       if (!amountInput.value && !memoInput.value) previousFill = undefined;
     });
-    modeInput.value = selectedDate() >= '2026-11-19' && selectedDate() <= '2026-12-16' ? 'sora_meso_shop' : 'advanced_ability';
+    modeInput.value = defaultMode(selectedDate());
     refreshMode();
   }
-  root.MapleSeptemberExpenses = Object.freeze({effectiveDate,source,categories,modes,quote,validateRecordDate,mount});
+  root.MapleSeptemberExpenses = Object.freeze({effectiveDate,source,categories,modes,quote,validateRecordDate,defaultMode,mount});
 })(typeof window === 'undefined' ? globalThis : window);

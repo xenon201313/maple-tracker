@@ -1,0 +1,29 @@
+{
+  "verifiedOn": "2026-12-17",
+  "sourceImages": {
+    "670": "https://lwi.nexon.com/maplestory/2026/1217_board/261217_7AJOIAL2GTQB2M7I.png",
+    "671": "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX.png"
+  },
+  "note": "코디·굿즈 컬렉션 Vol.2 아이콘은 공식 판매 공지(670·671) 이미지에서 잘라냈습니다. 로얄스타일 164기는 판매 공지 이미지가 없어, 이전부터 있던 품목만 KMS 자료에서 공식 확률표의 품목명과 이름이 같은 아이콘을 쓰고 새 품목은 로얄스타일 쿠폰 그림을 씁니다.",
+  "probabilitySources": [
+    "https://maplestory.nexon.com/Guide/OtherProbability/Game/BlueArchiveCoordi2",
+    "https://maplestory.nexon.com/Guide/OtherProbability/Game/BlueArchiveGoods2",
+    "https://maplestory.nexon.com/Guide/CashShop/Probability/RoyalStyle"
+  ],
+  "kmsIconSource": "https://maplestory.io/api/KMS/389/item/{itemId}/icon",
+  "kmsItemIds": {
+    "royal164_13": 1012379,
+    "royal164_14": 1004026,
+    "royal164_15": 1005714,
+    "royal164_16_f": 1051650,
+    "royal164_16_m": 1050578,
+    "royal164_17": 1073516,
+    "royal164_18": 1703069,
+    "royal164_19": 1004931,
+    "royal164_20": 1053141,
+    "royal164_21": 1073201,
+    "royal164_22": 1702745,
+    "royal164_27": 5204035,
+    "royal164_28": 5681079
+  }
+}
