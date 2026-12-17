@@ -3,7 +3,7 @@
 <head>
 <meta name="referrer" content="no-referrer">
 <script src="assets/theme-mode.js?v=20261114-1"></script>
-<script src="assets/patch-notes-data.js?v=20261217-1"></script>
+<script src="assets/patch-notes-data.js?v=20261217-2"></script>
 <script src="assets/patch-notes.js?v=20261201-2"></script>
 <link rel="preload" as="script" href="assets/equipment-icons.js?v=20261122-1">
 <script src="assets/enhancement-ledger.js?v=20261122-2"></script>
@@ -1971,6 +1971,7 @@ const IMG={
   "jupiter": "assets/boss/normalized/jupiter.webp",
   "bellona": "assets/boss/normalized/bellona.webp",
   "meirin": "assets/boss/normalized/meirin.webp",
+  "hilde": "assets/boss/normalized/hilde.webp",
   "horntail": "assets/boss/normalized/horntail.webp",
   "vonleon": "assets/boss/normalized/vonleon.webp",
   "arkarium": "assets/boss/normalized/arkarium.webp",
@@ -2375,6 +2376,27 @@ const BOSSES = [
     600000000,
     "w",
     "meirin"
+  ],
+  [
+    "nhilde",
+    "힐데 (노멀)",
+    200000000,
+    "w",
+    "hilde"
+  ],
+  [
+    "hhilde",
+    "힐데 (하드)",
+    450000000,
+    "w",
+    "hilde"
+  ],
+  [
+    "xhilde",
+    "힐데 (익스트림)",
+    750000000,
+    "w",
+    "hilde"
   ],
   [
     "hblack",
@@ -4286,8 +4308,11 @@ function bossParts(name){
   return m ? {base:m[1], diff:m[2]} : {base:name, diff:'기본'};
 }
 function bossDiff(b){ return bossParts(b[1]).diff; }
-const CHALLENGER_ONLY_BOSS_IDS = new Set(['nmeirin','hmeirin']);
-const LIMIT_FREE_BOSS_IDS = new Set(['nmeirin','hmeirin']);
+const CHALLENGER_ONLY_BOSS_IDS = new Set(['nmeirin','hmeirin','nhilde','hhilde','xhilde']);
+const LIMIT_FREE_BOSS_IDS = new Set(['nmeirin','hmeirin','nhilde','hhilde','xhilde']);
+// 챌린저스 시즌 5의 시즌 보스 힐데: 2026-12-17 점검 후 ~ 2027-03-17 23:59, 결정석 없이 황금 메소 주머니(개당 1,000만 메소)를 노멀 20·하드 45·익스트림 75개 줍니다.
+// 게임에서 주간 보스 처치 제한과 따로 세므로 메계부의 주간 12종 선택에도 넣지 않습니다.
+const SEASON_FIVE_BOSS = Object.freeze({ids:new Set(['nhilde','hhilde','xhilde']),from:'2026-12-17',until:'2027-03-17'});
 const BOSS_RELEASE_DATES = Object.freeze({
   ebellona:'2026-08-20',
   nbellona:'2026-08-20',
@@ -4301,7 +4326,11 @@ const WEEKLY_BOSS_SELECTION_LIMIT=12;
 function weeklyBossSelectionLimit(){ return WEEKLY_BOSS_SELECTION_LIMIT; }
 function weeklyBossSelectionCount(c,period=currentWeekKey()){
   const store=bossStore(c,period,'weekly');
-  return BOSS_GROUPS.w.reduce((count,group)=>count+(group.bosses.some(b=>Object.prototype.hasOwnProperty.call(store,b[0]))?1:0),0);
+  return BOSS_GROUPS.w.reduce((count,group)=>count+(!isSelectionFreeBoss(group.bosses[0]) && group.bosses.some(b=>Object.prototype.hasOwnProperty.call(store,b[0]))?1:0),0);
+}
+function weeklySeasonBossCount(c,period=currentWeekKey()){
+  const store=bossStore(c,period,'weekly');
+  return [...SEASON_FIVE_BOSS.ids].filter(id=>Object.prototype.hasOwnProperty.call(store,id)).length;
 }
 function bossCrystalSaleTiming(c,b,period){
   const stored=ensureObj(ensureObj(c && c.bossCrystalPriceWeeks)[period]);
@@ -4361,24 +4390,31 @@ function weeklyBossDisplayLimit(c,period=currentWeekKey()){
 }
 function weeklyBossCountHtml(c,count,period){
   const target=weeklyBossSelectionLimit();
-  return '<span class="cnt'+(count>=target?' full':'')+'">('+count+' / '+target+'개 선택)</span>';
+  const season=c ? weeklySeasonBossCount(c,period) : 0;
+  const shown=count-season;
+  return '<span class="cnt'+(shown>=target?' full':'')+'">('+shown+' / '+target+'개 선택'+(season?' + 힐데':'')+')</span>';
 }
 function isChallengerOnlyBoss(b){ return !!b && CHALLENGER_ONLY_BOSS_IDS.has(b[0]); }
 function isLimitFreeBoss(b){ return !!b && (b[3] === 'm' || LIMIT_FREE_BOSS_IDS.has(b[0])); }
+function isSelectionFreeBoss(b){ return !!b && SEASON_FIVE_BOSS.ids.has(b[0]); }
 function bossReleaseDate(b){ return b && BOSS_RELEASE_DATES[b[0]] || ''; }
 function isBossReleased(b,date=todayStr()){ const release=bossReleaseDate(b); return !release || date>=release; }
 function bossLockReason(c,b,date=todayStr(),exactDate=false){
   const octoberLock=MapleOctoberBossRules.lockReason(b,date,Date.now(),exactDate);
   if(octoberLock) return octoberLock;
   if(!isBossReleased(b,date)) return '8월 20일부터 선택 가능';
-  if(isChallengerOnlyBoss(b) && MapleSeptemberBossRules.challengerEnded(date)) return '메이린 종료 (9월 16일 23:59) · 과거 기록 보존';
+  if(isSelectionFreeBoss(b)){
+    const day=String(date || '').slice(0,10);
+    if(day<SEASON_FIVE_BOSS.from) return '12월 17일부터 선택 가능';
+    if(day>SEASON_FIVE_BOSS.until) return '힐데 종료 (2027년 3월 17일 23:59) · 과거 기록 보존';
+  }else if(isChallengerOnlyBoss(b) && MapleSeptemberBossRules.challengerEnded(date)) return '메이린 종료 (9월 16일 23:59) · 과거 기록 보존';
   if(isChallengerOnlyBoss(b) && charServer(c) !== 'challenger') return '챌린저스 전용';
   return '';
 }
 function canUseBoss(c,b,date=todayStr(),exactDate=false){ return !bossLockReason(c,b,date,exactDate); }
 function bossPartyMax(b){
   const base = bossParts(b[1]).base;
-  if(base === '메이린') return 1;
+  if(base === '메이린' || base === '힐데') return 1;
   if(base === '스우') return 2;
   if(base.includes('흉성') || ['최초의 대적자','발드릭스','림보','유피테르','벨로나'].includes(base)) return 3;
   return MAX_PARTY;
@@ -7410,7 +7446,8 @@ function weeklyProgressForChar(c,week=currentWeekKey()){
   const completed=weeklyBossSelectionCount(c,week);
   const remainingLimit=Math.max(0,weeklyBossSelectionLimit()-completed);
   const sortByValue=(a,b)=>a.value===b.value ? 0 : (a.value>b.value ? -1 : 1);
-  const expected=candidates.sort(sortByValue).slice(0,remainingLimit).reduce((sum,x)=>sum+toMesoBig(x.value),0n);
+  const seasonCandidates=candidates.filter(x=>isSelectionFreeBoss(x.boss));
+  const expected=candidates.filter(x=>!isSelectionFreeBoss(x.boss)).sort(sortByValue).slice(0,remainingLimit).concat(seasonCandidates).reduce((sum,x)=>sum+toMesoBig(x.value),0n);
   const actual=toMesoBig(summary.w)+dropPriceSumForCharWeek(c,week);
   return {completed,target,remaining:remainingLimit,expected,actual,summary};
 }
@@ -9720,7 +9757,7 @@ function applySchedulerBossCompletion(c, boss, scope, date){
   }
   if(scope==='weekly' && !canUseBoss(c,boss,date,true)) return {added:false,conflict:boss[1]+' ('+bossLockReason(c,boss,date,true)+')'};
   if(scope==='weekly' && !(boss[0] in target.store)){
-    if(weeklyBossSelectionCount(c,target.period)>=weeklyBossSelectionLimit()) return {added:false,conflict:boss[1]+' (메계부 주간 선택 12종 한도)'};
+    if(!isSelectionFreeBoss(boss) && weeklyBossSelectionCount(c,target.period)>=weeklyBossSelectionLimit()) return {added:false,conflict:boss[1]+' (메계부 주간 선택 12종 한도)'};
   }
   let party=1;
   if(scope==='daily'){
@@ -10596,7 +10633,7 @@ function bossTotals(week=currentWeekKey()){
   };
 }
 function weeklyIncomeDetails(t){
-  return '결정석 '+korMeso(t.crystalWeek)+(t.specialRewardWeek?' + 메이린 황금 메소 주머니 '+korMeso(t.specialRewardWeek):'')+' + 아이템 '+korMeso(t.dropMeso);
+  return '결정석 '+korMeso(t.crystalWeek)+(t.specialRewardWeek?' + 황금 메소 주머니 '+korMeso(t.specialRewardWeek):'')+' + 아이템 '+korMeso(t.dropMeso);
 }
 function weeklyWorldLimitHtml(t){
   if(!t.worldCrystals.length) return '';
@@ -10660,10 +10697,11 @@ function copyPreviousWeeklyBosses(c){
   BOSS_GROUPS.w.forEach(group=>group.bosses.forEach(boss=>delete current[boss[0]]));
   let limitCount=0, copied=0;
   sourceBosses.forEach(({group,boss,party})=>{
-    if(limitCount>=weeklyBossSelectionLimit()) return;
+    const seasonBoss=isSelectionFreeBoss(boss);
+    if(!seasonBoss && limitCount>=weeklyBossSelectionLimit()) return;
     current[boss[0]]=party;
     setBossPreference(c,group,boss[0],party);
-    limitCount++;
+    if(!seasonBoss) limitCount++;
     copied++;
   });
   c.bosses=current;
@@ -10727,7 +10765,7 @@ function bindBossListHandlers(bl,c,period=currentWeekKey(),scope='weekly'){
           alert(bossLockReason(c,b,period));
           return;
         }
-        if(scope==='weekly' && !alreadyOn && weeklyBossSelectionCount(c,period)>=weeklyBossSelectionLimit()){
+        if(scope==='weekly' && !alreadyOn && !isSelectionFreeBoss(b) && weeklyBossSelectionCount(c,period)>=weeklyBossSelectionLimit()){
           chk.checked=false;
           chk.disabled=true;
           alert('메계부에서는 캐릭터별로 주간 보스를 최대 12종까지 선택합니다. 다른 보스를 선택하려면 먼저 기존 선택을 해제하세요.');
@@ -11519,7 +11557,7 @@ function bossGroupCard(g,c,period=currentWeekKey(),scope='weekly'){
   const lockReason = bossLockReason(c,b,scope==='monthly'?period+'-01':period);
   const allowed = !lockReason;
   const on = id in bosses;
-  const selectionFull=scope==='weekly' && !on && weeklyBossSelectionCount(c,period)>=weeklyBossSelectionLimit();
+  const selectionFull=scope==='weekly' && !on && !isSelectionFreeBoss(b) && weeklyBossSelectionCount(c,period)>=weeklyBossSelectionLimit();
   const savedDrops=ensureObj(scope==='monthly' ? ensureObj(c.monthDropMonths)[period] : ensureObj(c.dropWeeks)[period]);
   const hasSavedDrops=Object.keys(savedDrops).some(key=>savedDrops[key] && g.bosses.some(boss=>key.startsWith(boss[0]+'|')));
   const maxParty = bossPartyMax(b);
@@ -11945,7 +11983,7 @@ window.MapleEnhancementBridge={
 </script>
 <script src="assets/ledger-finance.js?v=20261125-2"></script>
 <script src="assets/ledger-activity.js?v=20261125-2"></script>
-<script src="assets/ledger-planner.js?v=20261125-3"></script>
+<script src="assets/ledger-planner.js?v=20261217-1"></script>
 <dialog id="boss-settlement-dialog" aria-labelledby="boss-settlement-title">
   <header class="boss-settlement-dialog-head">
     <h2 id="boss-settlement-title" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="assets/ui-icons.svg#receipt"></use></svg>보스 드랍 정산</h2>

@@ -53,7 +53,7 @@
       bossRemainingLimits[id]=Math.max(0,weeklyBossSelectionLimit()-weeklyBossSelectionCount(c,week));
       BOSS_GROUPS.w.forEach(g=>{
         const pref=bossPreference(c,g),completed=g.bosses.some(b=>Object.hasOwn(checked,b[0]));
-        g.bosses.filter(b=>canUseBoss(c,b,week)).forEach(b=>{const party=clampPartyForBoss(b,pref.party);bossOptions.push({id:id+'|'+b[0],groupId:id+'|'+g.key,charId:id,charName:c.name,bossId:g.key,bossCode:b[0],bossName:g.name,difficulty:b[1].replace(g.name,'').trim(),party,meso:share(bossCrystalPrice(b,week,c),party).toString(),completed,period:'weekly',limitFree:false});});
+        g.bosses.filter(b=>canUseBoss(c,b,week)).forEach(b=>{const party=clampPartyForBoss(b,pref.party);bossOptions.push({id:id+'|'+b[0],groupId:id+'|'+g.key,charId:id,charName:c.name,bossId:g.key,bossCode:b[0],bossName:g.name,difficulty:b[1].replace(g.name,'').trim(),party,meso:share(bossCrystalPrice(b,week,c),party).toString(),completed,period:'weekly',limitFree:isSelectionFreeBoss(b)});});
       });
       for(const [period,store]of Object.entries(ensureObj(c.bossWeeks))){
         let amount=0n;for(const [key,party]of Object.entries(ensureObj(store))){const b=BOSS_MAP[key];if(b)amount+=toMesoBig(share(bossCrystalPrice(b,period,c),clampPartyForBoss(b,party)));}

@@ -175,6 +175,13 @@
     "edgeCleaned": true
   },
   {
+    "key": "hilde",
+    "source": "288x288",
+    "art": "288x288",
+    "canvas": "482x289",
+    "edgeCleaned": false
+  },
+  {
     "key": "blackmage",
     "source": "135x150",
     "art": "135x150",
